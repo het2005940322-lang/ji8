@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>記8</title>
+<!-- 這裡只有畫面。帳目在管理者的 Google 試算表，登入後才讀得到。 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self'; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="記8">
+<meta name="theme-color" content="#f3f5f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="favicon.png">
+<style>
+  /* 白底是預設；iPhone 切到深色模式時自動換成黑底。 */
+  :root {
+    color-scheme: light dark;
+    --bg: #f3f5f2; --sheet: #f3f5f2; --card: #ffffff; --ink: #15201b; --ink2: #5a6860; --line: #dfe5e0;
+    --accent: #0f6b4c; --on-accent: #ffffff; --track: #e6ece8; --on: #ffffff; --tile: #e3ede8;
+    --warn-bg: #fdf0d3; --warn-ink: #6f4500; --danger: #b3261e;
+    --c-buy: #6a4ce2; --c-wear: #00b894; --c-eat: #f47230; --c-sub: #f2a600; --c-move: #257de0; --c-other: #8a958f;
+    --on-c: #10160f; --on-c-deep: #ffffff;
+    --shade: rgba(0, 0, 0, .45);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #000000; --sheet: #121514; --card: #1b1f1d; --ink: #f3f6f4; --ink2: #a6b2ab; --line: #303734;
+      --accent: #55c598; --on-accent: #06140e; --track: #272d2a; --on: #46504b; --tile: #24312b;
+      --warn-bg: #35290f; --warn-ink: #f3c877; --danger: #ff8a80;
+      --c-buy: #9887ef; --c-wear: #00a888; --c-eat: #e76624; --c-sub: #d28e05; --c-move: #338ced; --c-other: #7d8983;
+      --on-c: #10160f; --on-c-deep: #10160f;
+      --shade: rgba(0, 0, 0, .6);
+    }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", sans-serif;
+    -webkit-text-size-adjust: 100%;
+  }
+  button, input, select { font: inherit; color: inherit; }
+  button { background: none; border: 0; padding: 0; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .num { font-variant-numeric: tabular-nums; }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 0 16px calc(104px + env(safe-area-inset-bottom)); }
+
+  header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 4px; margin: 0 -16px; padding: calc(8px + env(safe-area-inset-top)) 8px 4px 16px; background: var(--bg); }
+  header .month { font-weight: 600; min-width: 6.6em; text-align: center; white-space: nowrap; }
+  .icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; }
+  .icon svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+  .hero { padding: 20px 0 24px; text-align: center; }
+  .ring { position: relative; width: min(256px, 67vw); margin: 0 auto; aspect-ratio: 1; container-type: inline-size; }
+  .ring svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .ring .slice { fill: none; stroke-width: 44; cursor: pointer; pointer-events: stroke; transition: opacity .15s; }
+  .ring .none { fill: none; stroke: var(--track); stroke-width: 44; }
+  .ring text { font-size: 14px; font-weight: 600; text-anchor: middle; dominant-baseline: central; pointer-events: none; transition: opacity .15s; }
+  .ring text .pct { font-size: 13px; }
+  .ring text.out { font-size: 13px; fill: var(--ink); pointer-events: auto; cursor: pointer; }
+  .ring .lead { fill: none; stroke: var(--ink2); stroke-width: 1; transition: opacity .15s; }
+  .ring .dim { opacity: .22; }
+  .ring .center { position: absolute; inset: 18%; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+  .ring .label, .ring .share { color: var(--ink2); font-size: 14px; }
+  .ring .total { font-size: 12cqw; line-height: 1.25; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; }
+  .ring .total.long { font-size: 9.6cqw; }
+  .ring .total.longer { font-size: 7.4cqw; }
+  .hero .sub { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 20px; margin-top: 14px; color: var(--ink2); font-size: 15px; }
+  .hero .sub b { color: var(--ink); font-weight: 600; }
+
+  section { margin-bottom: 24px; }
+  h2 { font-size: 15px; font-weight: 600; margin: 0 0 8px; }
+  .card { background: var(--card); border-radius: 16px; overflow: hidden; }
+
+  .pending h2 { color: var(--warn-ink); }
+  .pending .card { background: var(--warn-bg); color: var(--warn-ink); }
+  .pending .row .tile { background: transparent; border: 1.5px solid currentColor; color: inherit; }
+  .pending .row .meta { color: inherit; }
+
+  .cat { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; padding: 8px 16px; text-align: left; }
+  .cat .dot { flex: none; width: 12px; height: 12px; border-radius: 4px; background: var(--c); }
+  .cat .name { flex: 1; }
+  .cat .share { color: var(--ink2); font-size: 14px; min-width: 3em; text-align: right; }
+  .cat.zero { opacity: .5; }
+
+
+  .trip-head { margin-bottom: 20px; }
+  .trip-head h1 { font-size: 20px; margin: 0; overflow-wrap: anywhere; }
+  .trip-head div { color: var(--ink2); font-size: 14px; }
+  .row.new .title { color: var(--accent); font-weight: 600; }
+  .row.new .meta { white-space: normal; }
+  #back { margin-right: auto; }
+  #editTrip, #personBtn { padding: 0 8px; }
+  #personBtn { position: absolute; right: 8px; bottom: 4px; }
+  #menuBtn { position: absolute; right: 8px; bottom: 4px; }
+  .back { min-height: 44px; color: var(--accent); font-weight: 600; white-space: nowrap; }
+  .tail { text-align: center; color: var(--ink2); font-size: 14px; margin: 16px 0 0; }
+  .day { display: flex; justify-content: space-between; color: var(--ink2); font-size: 14px; padding: 0 4px 6px; margin-top: 16px; }
+  .row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; padding: 10px 16px; text-align: left; }
+  .row + .row { border-top: 1px solid var(--line); }
+  .pending .row + .row { border-color: color-mix(in srgb, currentColor 22%, transparent); }
+  .row:active { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+  .tile { flex: none; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: var(--tile); color: var(--accent); font-weight: 600; }
+  .tile[style] { background: color-mix(in srgb, var(--c) 24%, var(--card)); color: var(--ink); }
+  .row .main { flex: 1; min-width: 0; }
+  .row .title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row .meta { color: var(--ink2); font-size: 13px; }
+  .row .amt { flex: none; font-weight: 600; }
+  .row .amt.in { color: var(--accent); }
+
+  .empty { padding: 32px 20px; text-align: center; color: var(--ink2); }
+  .empty b { display: block; color: var(--ink); margin-bottom: 4px; }
+
+  .dock { position: fixed; inset: auto 0 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 30%); }
+  .primary { display: block; width: 100%; max-width: 488px; margin: 0 auto; min-height: 52px; border-radius: 14px; background: var(--accent); color: var(--on-accent); font-weight: 600; font-size: 17px; }
+  .primary:disabled { opacity: .55; }
+
+  dialog { border: 0; padding: 0; color: inherit; background: var(--sheet); width: 100%; max-width: 520px; max-height: 92%; margin: auto auto 0; border-radius: 20px 20px 0 0; overflow: auto; overscroll-behavior: contain; }
+  dialog::backdrop { background: var(--shade); }
+  .sheet { padding: 12px 16px calc(20px + env(safe-area-inset-bottom)); }
+  .sheet .bar-top { display: flex; align-items: center; justify-content: space-between; margin: 0 -8px 8px 0; }
+  .sheet .bar-top h1 { font-size: 18px; margin: 0; }
+
+  .seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--track); border-radius: 12px; padding: 3px; }
+  .seg button { min-height: 44px; border-radius: 10px; color: var(--ink2); }
+  .seg button[aria-pressed=true] { background: var(--on); color: var(--ink); font-weight: 600; }
+  .money { display: flex; align-items: baseline; gap: 8px; margin: 16px 0; border-bottom: 2px solid var(--accent); }
+  .money .cur { position: relative; flex: none; color: var(--ink2); font-size: 20px; }
+  .money .cur select { appearance: none; -webkit-appearance: none; field-sizing: content; min-height: 44px; max-width: 6.2em; border: 0; background: none; padding: 0 18px 0 0; border-radius: 6px; }
+  .money .cur select option { color: #15201b; background: #fff; font-size: 16px; }
+  .money .cur::after { content: ''; position: absolute; right: 4px; top: 50%; width: 7px; height: 7px; margin-top: -6px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); pointer-events: none; }
+  .rate { margin: -6px 0 16px; color: var(--ink2); font-size: 15px; }
+  .rate b { color: var(--ink); }
+  .credit { font-size: 13px; color: var(--ink2); }
+  .money input { flex: 1; min-width: 0; border: 0; background: none; font-size: 40px; font-weight: 700; padding: 4px 0; outline: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .seg button:disabled, .chips button:disabled { cursor: default; }
+  .chips button:disabled[aria-pressed=false] { display: none; }
+  .field :disabled, .money :disabled { opacity: 1; color: inherit; -webkit-text-fill-color: currentColor; }
+  .chips button { min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); }
+  .chips button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+  .field { display: grid; grid-template-columns: 5.4em 1fr; align-items: center; min-height: 52px; padding: 0 16px; }
+  .field + .field { border-top: 1px solid var(--line); }
+  .field label { color: var(--ink2); }
+  .field input, .field select { width: 100%; min-width: 0; min-height: 44px; border: 0; background: none; outline-offset: -2px; border-radius: 6px; }
+  .money input::placeholder { color: var(--ink2); opacity: .4; }
+  .form-actions { position: sticky; bottom: 0; margin: 8px -16px 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--sheet) 16px); }
+  .danger { display: block; width: 100%; min-height: 48px; margin-top: 4px; color: var(--danger); }
+  .error { color: var(--danger); margin: 10px 0 0; font-size: 15px; }
+  .error:empty { display: none; }
+  .form-actions .error { margin: 0 0 8px; }
+  #editorForm, #tripForm { padding-bottom: 0; }
+  .hint { background: var(--warn-bg); color: var(--warn-ink); border-radius: 12px; padding: 10px 14px; margin: 0 0 12px; font-size: 15px; }
+
+  .link { min-height: 44px; color: var(--accent); font-weight: 600; }
+  .link { display: inline-flex; align-items: center; padding: 0; }
+
+  .gate { max-width: 420px; margin: 0 auto; padding: 18vh 20px 40px; }
+  .gate h1 { font-size: 26px; margin: 0 0 8px; }
+  .gate p { color: var(--ink2); margin: 0 0 20px; overflow-wrap: anywhere; }
+  .gate .code { font-size: 28px; font-weight: 700; letter-spacing: .3em; text-align: center; }
+  .gate .code::placeholder { letter-spacing: normal; font-size: 17px; font-weight: 400; }
+  .gate .links { display: flex; justify-content: space-between; margin-top: 4px; }
+  .gate .links button:disabled { color: var(--ink2); font-weight: 400; }
+  .gate .note { font-size: 14px; margin: 20px 0 0; }
+  .gate input { width: 100%; min-height: 52px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); padding: 0 16px; margin-bottom: 12px; }
+
+  #menu h2 { margin: 24px 0 8px; }
+  .row.off { opacity: .55; }
+  .row.plain .title { white-space: normal; overflow-wrap: anywhere; }
+  .who { margin: 0 0 16px; color: var(--ink2); font-size: 14px; text-align: center; overflow-wrap: anywhere; }
+  .who b { display: block; color: var(--ink); font-size: 16px; }
+
+  .toast { position: fixed; left: 16px; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); max-width: 488px; margin: 0 auto; background: var(--ink); color: var(--bg); border-radius: 14px; padding: 6px 8px 6px 16px; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .toast span { min-width: 0; overflow-wrap: anywhere; }
+  .toast button { flex: none; min-height: 44px; padding: 0 12px; font-weight: 700; text-decoration: underline; }
+  .busy { opacity: .5; }
+  @media (min-width: 560px) { dialog { margin: auto; border-radius: 20px; } }
+</style>
+</head>
+<body>
+
+<main id="gate" class="gate" hidden>
+  <h1>登入記8</h1>
+  <form id="mailForm" novalidate>
+    <p>輸入你的信箱，會寄一組驗證碼給你。</p>
+    <input id="gateMail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="100" aria-label="信箱" placeholder="你的信箱">
+    <button class="primary">寄驗證碼</button>
+  </form>
+  <form id="codeForm" novalidate hidden>
+    <p id="codeHint"></p>
+    <input id="gateCode" class="code num" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-label="驗證碼" placeholder="6 位數驗證碼">
+    <button class="primary">登入</button>
+    <div class="links"><button type="button" class="link" id="gateBack">換一個信箱</button><button type="button" class="link" id="gateAgain">重寄</button></div>
+  </form>
+  <p class="error" id="gateError" role="alert"></p>
+  <p class="note">你記的帳，管理者也看得到。</p>
+</main>
+
+<div id="app" class="wrap" hidden>
+  <header>
+    <button class="back" id="back" hidden>← 回到全部</button>
+    <button class="icon" id="prev" aria-label="上個月"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <span class="month num" id="monthLabel"></span>
+    <button class="icon" id="next" aria-label="下個月"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button class="back" id="editTrip" hidden>修改旅程</button>
+    <button class="back" id="personBtn" hidden></button>
+    <button class="icon" id="menuBtn" aria-label="選單" hidden><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </header>
+  <div id="content" aria-live="polite"></div>
+  <div class="dock" id="dock"><button class="primary" id="add">記一筆</button></div>
+</div>
+
+<dialog id="editor" aria-labelledby="editorTitle">
+  <form class="sheet" id="editorForm" novalidate>
+    <div class="bar-top"><h1 id="editorTitle"></h1>
+      <button type="button" class="icon" data-close aria-label="關閉"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <p class="hint" id="editorHint"></p>
+    <div class="seg" id="typeSeg"></div>
+    <div class="money"><label class="cur"><select id="fCur" aria-label="幣別"></select></label><input id="fAmount" class="num" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="金額"></div>
+    <p class="rate num" id="fRate" hidden></p>
+    <div class="chips" id="catChips" role="group" aria-label="分類"></div>
+    <div class="card">
+      <div class="field"><label for="fTitle">項目</label><input id="fTitle" maxlength="80" autocomplete="off" placeholder="店名或用途"></div>
+      <div class="field"><label for="fDate">日期</label><input id="fDate" type="date"></div>
+      <div class="field"><label for="fTime">時間</label><input id="fTime" type="time"></div>
+      <div class="field"><label for="fMethod">付款方式</label><select id="fMethod"></select></div>
+      <div class="field" id="tripField"><label for="fTrip">旅程</label><select id="fTrip"></select></div>
+      <div class="field"><label for="fNote">備註</label><input id="fNote" maxlength="200" autocomplete="off" placeholder="可不填"></div>
+    </div>
+    <div class="form-actions" id="editorActions">
+      <p class="error" id="editorError" role="alert"></p>
+      <button class="primary" id="saveBtn">儲存</button>
+      <button type="button" class="danger" id="deleteBtn">刪除這筆</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="menu" aria-labelledby="menuTitle">
+  <div class="sheet">
+    <div class="bar-top"><h1 id="menuTitle">旅程</h1>
+      <button type="button" class="icon" data-close aria-label="關閉"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="card" id="tripCard"></div>
+    <div id="accountBox"><h2>帳號</h2><div class="card" id="accountCard"></div></div>
+  </div>
+</dialog>
+
+<dialog id="tripEditor" aria-labelledby="tripTitle">
+  <form class="sheet" id="tripForm" novalidate>
+    <div class="bar-top"><h1 id="tripTitle"></h1>
+      <button type="button" class="icon" data-close aria-label="關閉"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="card">
+      <div class="field"><label for="tName">名稱</label><input id="tName" maxlength="20" autocomplete="off" placeholder="例如：東京五天"></div>
+      <div class="field"><label for="tStart">開始</label><input id="tStart" type="date"></div>
+      <div class="field"><label for="tEnd">結束</label><input id="tEnd" type="date"></div>
+    </div>
+    <p class="tail" id="tDays"></p>
+    <div class="form-actions">
+      <p class="error" id="tripError" role="alert"></p>
+      <button class="primary">儲存</button>
+      <button type="button" class="danger" id="tripDelete">刪除旅程（帳目會留著）</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="invite" aria-labelledby="inviteTitle">
+  <form class="sheet" id="inviteForm" novalidate>
+    <div class="bar-top"><h1 id="inviteTitle">加入新的人</h1>
+      <button type="button" class="icon" data-close aria-label="關閉"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="card">
+      <div class="field"><label for="iMail">信箱</label><input id="iMail" type="email" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="100" placeholder="對方的信箱"></div>
+    </div>
+    <p class="tail">會從你的 Gmail 寄邀請信，信裡會寫明你看得到對方的帳。</p>
+    <div class="form-actions">
+      <p class="error" id="inviteError" role="alert"></p>
+      <button class="primary" data-label="加入並寄邀請信">加入並寄邀請信</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" hidden><span></span><button type="button" hidden>復原</button></div>
+
+<script>
+(function () {
+  'use strict';
+  const SERVER = 'https://script.google.com/macros/s/AKfycbw04H8-8xbaWg4JuIEi3gMpeYBby1YvgdwWZK0NxcrfV0a0MNrRHSZKKAwcq84NV55GfA/exec';
+  const $ = function (id) { return document.getElementById(id); };
+  const GLYPH = { '購物': '購', '服飾': '服', '吃': '吃', '訂閱': '訂', '交通': '交', '其他': '他', '接案': '案', '薪水': '薪', '其他收入': '收' };
+  const COLOR = { '購物': 'buy', '服飾': 'wear', '吃': 'eat', '訂閱': 'sub', '交通': 'move', '其他': 'other' };
+  // 這些顏色並排時容易看混（含色弱），排圓環時盡量不讓它們相鄰。
+  const CLASH = ['購物交通', '吃訂閱'];
+  const METHODS = ['現金', 'Apple Pay', '信用卡', '轉帳', '電子支付'];
+  const state = { me: null, as: '', people: null, mail: '', againTimer: 0, rates: null, home: true, day: '', hiddenAt: Infinity, history: null, trip: '', ring: null, auto: null, tripTouched: false, editingTrip: null, key: '', month: monthOf(new Date()), data: null, seq: 0, focus: '', editing: null, type: '支出', category: '', toastTimer: 0 };
+
+  // ── 小工具 ──
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function monthOf(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
+  function dayOf(d) { return monthOf(d) + '-' + pad(d.getDate()); }
+  function money(n) { return 'NT$' + Math.abs(n).toLocaleString('en-US', { maximumFractionDigits: 2 }); }
+  function percent(part, whole) { if (!part) return '0%'; const p = part / whole * 100; return (p < 1 ? '<1' : Math.round(p)) + '%'; }
+  function colorOf(cat) { return 'var(--c-' + (COLOR[cat] || 'other') + ')'; }
+  function signed(n) { return (n < 0 ? '−' : '') + money(n); }
+  function sum(list, type) { return Math.round(list.reduce(function (t, e) { return e.type === type ? t + e.amount : t; }, 0) * 100) / 100; }
+  function toDate(day) { const p = day.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+  function daysIn(start, end) { return Math.round((toDate(end) - toDate(start)) / 86400000) + 1; }
+  function span(t) {
+    const a = t.start.split('-').map(Number), b = t.end.split('-').map(Number), now = new Date().getFullYear();
+    const first = (a[0] !== now || a[0] !== b[0] ? a[0] + '/' : '') + a[1] + '/' + a[2];
+    return t.start === t.end ? first : first + '–' + (a[0] !== b[0] ? b[0] + '/' : '') + b[1] + '/' + b[2];
+  }
+  function el(tag, cls) {
+    const node = document.createElement(tag);
+    if (cls) node.className = cls;
+    for (let i = 2; i < arguments.length; i++) if (arguments[i] !== null) node.append(arguments[i]);
+    return node;
+  }
+  function remember(key) {
+    try { key ? localStorage.setItem('ledger-key', key) : localStorage.removeItem('ledger-key'); } catch (e) { /* 有些瀏覽器會擋，網址裡還有一份 */ }
+    // 登入憑證放在 # 後面：加到主畫面會一起存下來，而且不會送到伺服器。
+    history.replaceState(null, '', location.pathname + (key ? '#k=' + key : ''));
+  }
+  /** 主畫面圖示的網址會一直帶著當初的憑證，所以先用存下來的；已經登出的那一個不再用。 */
+  function savedKey() {
+    const linked = new URLSearchParams(location.hash.slice(1)).get('k') || '';
+    try { return localStorage.getItem('ledger-key') || (linked.slice(-12) === localStorage.getItem('ledger-out') ? '' : linked); } catch (e) { return linked; }
+  }
+  function call(action, data) {
+    if (['home', 'list', 'history', 'trip', 'rates', 'people'].indexOf(action) === -1) state.history = null; // 帳目變了，歷史要重抓
+    const sent = Object.assign({}, data, state.as && ['list', 'history', 'trip'].indexOf(action) > -1 ? { as: state.as } : null);
+    // 用純文字送，瀏覽器才不會先多問一次伺服器；不帶 Google 登入，多個帳號時才不會打架。
+    return fetch(SERVER, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ api: action, token: state.key, data: sent }) })
+      .then(function (r) { return r.text(); }, function () { throw new Error('連不上網路，請再試一次'); })
+      .then(function (text) {
+        let out;
+        try { out = JSON.parse(text); } catch (e) { throw new Error('Google 沒有正常回應，請再試一次'); }
+        if (out.error !== undefined) throw new Error(String(out.error).replace(/^(\w*Error|Exception):\s*/, ''));
+        return out.ok;
+      });
+  }
+
+  // ── 畫面 ──
+  function showGate(message) {
+    document.querySelectorAll('dialog[open]').forEach(function (d) { d.close(); });
+    $('app').hidden = true; $('gate').hidden = false;
+    $('gateError').textContent = message || '';
+    showStep(waitingMail());
+  }
+
+  /** 有信箱就停在「輸入驗證碼」，沒有就從信箱開始。 */
+  function showStep(mail) {
+    state.mail = mail;
+    $('mailForm').hidden = Boolean(mail); $('codeForm').hidden = !mail;
+    $('codeHint').textContent = mail ? '驗證碼已寄到 ' + mail + '。沒收到的話，先看垃圾郵件，再確認信箱有沒有打錯、管理者有沒有把你加進名單。' : '';
+    $('gateCode').value = '';
+    if (mail) $('gateCode').focus();
+  }
+
+  // 切去看信再切回來，iPhone 可能會重新載入頁面，所以記住正在等哪個信箱的驗證碼。
+  function waitingMail() {
+    try {
+      const w = JSON.parse(localStorage.getItem('ledger-wait') || 'null');
+      return w && Date.now() - w.at < 10 * 60000 ? w.mail : '';
+    } catch (e) { return ''; }
+  }
+  function wait(mail) {
+    try { mail ? localStorage.setItem('ledger-wait', JSON.stringify({ mail: mail, at: Date.now() })) : localStorage.removeItem('ledger-wait'); } catch (e) { /* 存不了就算了，重新輸入信箱就好 */ }
+  }
+
+  function sendCode(mail) {
+    $('gateError').textContent = '';
+    if (!/^\S+@\S+\.\S+$/.test(mail)) { $('gateError').textContent = '請輸入完整的信箱。'; return; }
+    setBusy(true);
+    call('sendCode', { email: mail }).then(function (done) {
+      wait(done.email); showStep(done.email); coolDown(60);
+    }).catch(function (err) { $('gateError').textContent = err.message + '。'; })
+      .finally(function () { setBusy(false); });
+  }
+
+  function coolDown(left) {
+    clearTimeout(state.againTimer);
+    $('gateAgain').disabled = left > 0;
+    $('gateAgain').textContent = left > 0 ? left + ' 秒後可重寄' : '重寄';
+    if (left > 0) state.againTimer = setTimeout(function () { coolDown(left - 1); }, 1000);
+  }
+
+  function submitCode(event) {
+    event.preventDefault();
+    const code = $('gateCode').value.normalize('NFKC').replace(/\D/g, '');
+    $('gateError').textContent = code.length === 6 ? '' : '請輸入 6 位數驗證碼。';
+    if (code.length !== 6) return;
+    setBusy(true);
+    call('login', { email: state.mail, code: code }).then(function (me) {
+      wait('');
+      state.key = me.token; state.home = true; state.data = null; state.as = ''; state.people = null;
+      return load();
+    }).catch(function (err) { $('gateError').textContent = err.message + '。'; })
+      .finally(function () { setBusy(false); });
+  }
+
+  function logout() {
+    call('logout').catch(function () { /* 連不上也先從這支手機登出 */ });
+    forget('');
+  }
+  function forget(message) {
+    try { if (state.key) localStorage.setItem('ledger-out', state.key.slice(-12)); } catch (e) { /* 存不了就算了 */ }
+    state.key = ''; state.data = null; state.me = null; state.auto = null; state.as = ''; state.people = null; state.trip = ''; state.focus = ''; state.history = null; state.seq++;
+    remember(''); $('content').replaceChildren();
+    showGate(message);
+  }
+
+  function load() {
+    const seq = ++state.seq;
+    const home = state.home, today = dayOf(new Date()); // home：剛打開 App，由今天的日期決定看旅程還是月份
+    if (home) state.month = today.slice(0, 7);
+    const label = state.month.split('-');
+    $('monthLabel').textContent = label[0] + '年' + Number(label[1]) + '月';
+    $('gate').hidden = true; $('app').hidden = false;
+    if (state.data) $('content').classList.add('busy');
+    else $('content').replaceChildren(el('p', 'empty', '讀取中…'));
+    return (home ? call('home', { day: today }) : state.trip ? call('trip', { id: state.trip }) : call('list', { month: state.month })).then(function (data) {
+      if (seq !== state.seq) return;
+      state.data = data;
+      if (data.me) state.me = data.me;
+      if (home) { state.home = false; state.day = today; state.focus = ''; state.trip = data.trip ? data.trip.id : ''; scrollTo(0, 0); }
+      remember(state.key);
+      render();
+    }).catch(function (err) {
+      if (seq !== state.seq) return;
+      if (err.message.indexOf('請重新登入') > -1) { forget('請重新登入。'); return; }
+      if (err.message.indexOf('找不到這趟旅程') > -1) { state.trip = ''; state.focus = ''; load(); return; }
+      const retry = el('button', 'link', '再試一次');
+      retry.onclick = load;
+      state.data = null;
+      drawHeader();
+      $('content').replaceChildren(el('div', 'empty', el('b', '', '讀不到帳目'), err.message, el('br'), retry));
+    }).finally(function () { if (seq === state.seq) $('content').classList.remove('busy'); });
+  }
+
+  /** 最上面那排：平常是月份，看分類或旅程時左上角是返回。 */
+  function drawHeader() {
+    const inTrip = Boolean(state.trip), inCat = Boolean(state.data && state.focus), stage = Boolean(state.people);
+    $('back').hidden = !inTrip && !inCat && !stage && !state.as;
+    $('back').textContent = stage ? '← 回到我的帳' : inTrip && inCat ? '← 回到旅程' : inTrip || inCat ? '← 回到全部' : '← 後台';
+    $('prev').hidden = $('next').hidden = $('monthLabel').hidden = inTrip || stage;
+    $('menuBtn').hidden = inTrip || inCat || stage || !state.data || Boolean(state.as);
+    $('editTrip').hidden = !(inTrip && state.data && state.data.trip) || Boolean(state.as);
+    $('personBtn').hidden = !state.as || inTrip || inCat || !state.data || !state.data.trips.length;
+    $('personBtn').textContent = '旅程';
+    $('dock').hidden = stage || Boolean(state.as); // 別人的帳只能看
+  }
+
+  function goBack() {
+    scrollTo(0, 0);
+    if (state.people) { state.people = null; state.home = true; load(); }
+    else if (state.data && state.focus) state.ring.pick('');
+    else if (state.trip) openTrip('');
+    else if (state.as) openStage();
+    else openTrip('');
+  }
+
+  // ── 後台：只有管理者看得到 ──
+  function openStage() {
+    state.as = ''; state.trip = ''; state.focus = ''; state.data = null; state.history = null;
+    state.people = state.people || { people: [] };
+    const seq = ++state.seq;
+    drawHeader();
+    scrollTo(0, 0);
+    $('content').replaceChildren(el('p', 'empty', '讀取中…'));
+    return call('people').then(function (data) {
+      if (seq !== state.seq) return;
+      state.people = data;
+      drawStage();
+    }).catch(function (err) {
+      if (seq !== state.seq) return;
+      if (err.message.indexOf('請重新登入') > -1) { forget('請重新登入。'); return; }
+      const retry = el('button', 'link', '再試一次');
+      retry.onclick = openStage;
+      $('content').replaceChildren(el('div', 'empty', el('b', '', '讀不到後台'), err.message, el('br'), retry));
+    });
+  }
+
+  function drawStage() {
+    const add = line(' new', '+', '加入新的人', '', '', function () { $('iMail').value = ''; $('inviteError').textContent = ''; $('invite').showModal(); $('iMail').focus(); });
+    const rows = state.people.people.map(function (p) {
+      const meta = [p.off ? '已停用' : p.admin ? '你' : '', '這個月 ' + p.count + ' 筆', p.last ? '最後使用 ' + Number(p.last.slice(5, 7)) + '/' + Number(p.last.slice(8)) : '還沒登入過'];
+      return line(' plain' + (p.off ? ' off' : ''), p.email[0].toUpperCase(), p.email, meta.filter(Boolean).join(' · '), money(p.total), function () { openPerson(p); });
+    });
+    $('content').replaceChildren(el('div', 'trip-head', el('h1', '', '後台'), el('div', '', Number(state.people.month.slice(5)) + '月每個人的支出，點一個人看明細')),
+      el('div', 'card', add, ...rows));
+  }
+
+  function openPerson(p) {
+    state.people = null; state.trip = ''; state.focus = ''; state.data = null; state.history = null;
+    state.month = monthOf(new Date());
+    if (p.admin) { state.home = true; return load(); }
+    state.home = false; state.as = p.email; state.asOff = p.off;
+    scrollTo(0, 0);
+    return load();
+  }
+
+  function submitInvite(event) {
+    event.preventDefault();
+    const mail = $('iMail').value.trim();
+    const problem = /^\S+@\S+\.\S+$/.test(mail) ? '' : '請輸入完整的信箱。';
+    $('inviteError').textContent = problem;
+    if (problem) return;
+    setBusy(true);
+    call('invite', { email: mail }).then(function (done) {
+      $('invite').close();
+      toast('已加入 ' + done.email);
+      return openStage();
+    }).catch(function (err) { $('inviteError').textContent = '沒有加入成功：' + err.message; })
+      .finally(function () { setBusy(false); });
+  }
+
+  function setPerson(mail, on) {
+    call(on ? 'enable' : 'disable', { email: mail }).then(function () {
+      toast((on ? '已恢復 ' : '已停用 ') + mail, on ? null : function () { setPerson(mail, true); });
+      return openStage();
+    }).catch(function (err) { toast('沒有成功：' + err.message); });
+  }
+
+  /** 選單和後台共用的一列。 */
+  function line(cls, tile, title, meta, amount, fn) {
+    const b = el('button', 'row' + cls, el('span', 'tile', tile),
+      el('span', 'main', el('div', 'title', title), meta ? el('div', 'meta num', meta) : null), amount ? el('span', 'amt num', amount) : null);
+    b.type = 'button'; b.onclick = function () { $('menu').close(); fn(); };
+    return b;
+  }
+
+  function openTrip(id) {
+    state.home = false; state.trip = id; state.focus = '';
+    scrollTo(0, 0);
+    return load();
+  }
+
+  function render() {
+    const list = state.data.entries, trip = state.data.trip || null;
+    const out = sum(list, '支出'), inc = sum(list, '收入');
+    const nodes = []; // 圓環下方平常顯示的內容
+
+    const totals = {};
+    list.forEach(function (e) { if (e.type === '支出' && e.amount) totals[e.category] = (totals[e.category] || 0) + e.amount; });
+    const cats = Object.keys(totals).sort(function (a, b) { return totals[b] - totals[a]; });
+    const sub = el('div', 'sub num'), below = el('div');
+    // 沒點分類：收支和總覽。點了分類：下方整個換成那一類的歷史紀錄。
+    const ring = state.ring = drawRing(cats, totals, out, trip ? '這趟花了' : '這個月花了', function (cat) {
+      drawHeader();
+      if (cat) {
+        sub.replaceChildren();
+        const own = list.filter(function (e) { return e.category === cat; });
+        if (!trip) showHistory(below, cat);
+        else below.replaceChildren(own.length ? dayList(cat + '的花費', own) : el('p', 'tail', '這趟還沒有' + cat + '的花費'));
+      } else {
+        if (trip) {
+          sub.replaceChildren(el('span', '', el('b', '', trip.count + ' 筆')));
+          if (out && trip.end <= dayOf(new Date())) sub.append(el('span', '', '平均每天 ', el('b', '', money(Math.round(out / daysIn(trip.start, trip.end))))));
+        } else sub.replaceChildren(el('span', '', '收入 ', el('b', '', money(inc))), el('span', '', '結餘 ', el('b', '', signed(inc - out))));
+        below.replaceChildren(...nodes);
+      }
+    });
+
+    if (state.data.pending.length) {
+      nodes.push(el('section', 'pending', el('h2', '', (state.as ? '還沒確認（' : '需要你確認（') + state.data.pending.length + '）'),
+        el('div', 'card', ...state.data.pending.map(function (e) { return row(e, true); }))));
+    }
+
+    if (cats.length) {
+      nodes.push(el('section', '', el('h2', '', '花在哪裡'), el('div', 'card', ...cats.concat(state.data.categories['支出'].filter(function (c) { return !totals[c]; })).map(function (c) {
+        const item = el('button', 'cat' + (totals[c] ? '' : ' zero'), el('span', 'dot'), el('span', 'name', c),
+          el('span', 'num', money(totals[c] || 0)), el('span', 'share num', percent(totals[c], out)));
+        item.type = 'button'; item.dataset.cat = c; item.style.setProperty('--c', colorOf(c));
+        item.onclick = function () { ring.pick(c); scrollTo(0, 0); };
+        return item;
+      }))));
+    }
+
+    if (list.length) nodes.push(dayList('明細', list));
+    else if (trip) nodes.push(el('div', 'card empty', el('b', '', '這趟還沒有花費'), '期間內的支出會自動算進來。'));
+    else nodes.push(el('div', 'card empty', el('b', '', '這個月還沒有帳目'), state.as ? '這個人還沒有記帳。' : '刷卡後會自動出現，也可以按下方「記一筆」。'));
+
+    if (list.some(function (e) { return /^原始金額 .+ 換算/.test(e.note); })) nodes.push(el('p', 'tail', '外幣已換算成台幣 · ', rateCredit()));
+
+    const who = !state.as ? null : el('div', 'who', el('b', '', state.as), '只能看，不能改 · ', stopLink());
+    const head = trip ? el('div', 'trip-head', el('h1', '', trip.name), el('div', 'num', span(trip) + '，' + daysIn(trip.start, trip.end) + ' 天')) : null;
+    $('content').replaceChildren(el('div', 'hero', who, head, ring.node, sub), below);
+    // 自動更新時保留你正在看的分類
+    const keep = state.data.categories['支出'].indexOf(state.focus) > -1 ? state.focus : '';
+    state.focus = '';
+    ring.pick(keep);
+  }
+
+  function stopLink() {
+    const mail = state.as, off = state.asOff, b = el('button', 'link', off ? '恢復這個人' : '停用這個人');
+    b.type = 'button'; b.onclick = function () { setPerson(mail, off); };
+    return b;
+  }
+
+  function dayList(title, list) {
+    const days = new Map();
+    list.forEach(function (e) { if (!days.has(e.date)) days.set(e.date, []); days.get(e.date).push(e); });
+    const section = el('section', '', el('h2', '', title));
+    days.forEach(function (items, date) {
+      const p = date.split('-').map(Number), spent = sum(items, '支出');
+      section.append(el('div', 'day num', el('span', '', p[1] + '月' + p[2] + '日 週' + '日一二三四五六'[toDate(date).getDay()]), el('span', '', spent ? money(spent) : '')),
+        el('div', 'card', ...items.map(function (e) { return row(e, false); })));
+    });
+    return section;
+  }
+
+  /** 一按就複製金鑰並打開做好的捷徑。金鑰要先拿好，不然 iPhone 不讓網頁複製。 */
+  function getAuto() {
+    return call('autoSetup').then(function (a) { state.auto = a; return a; });
+  }
+  function startAuto() {
+    const a = state.auto;
+    if (!a) return void getAuto().then(function () { toast('準備好了', startAuto, '開啟'); }).catch(function (err) { toast('沒有成功：' + err.message); });
+    if (!a.link) return toast('捷徑還沒有放上來');
+    const box = el('textarea', '');
+    box.value = a.key; box.readOnly = true; box.style.cssText = 'position:fixed;top:0;opacity:0;font-size:16px';
+    document.body.append(box); box.select(); box.setSelectionRange(0, a.key.length);
+    let copied = false;
+    try { copied = document.execCommand('copy'); } catch (e) { /* 改用下面的方法 */ }
+    box.remove();
+    if (!copied && navigator.clipboard) navigator.clipboard.writeText(a.key).catch(function () { toast('金鑰沒有複製成功，請用信裡的金鑰'); });
+    toast('金鑰已複製，加入捷徑時貼上');
+    const go = el('a', ''); go.href = a.link; go.target = '_blank'; go.rel = 'noopener';
+    document.body.append(go); go.click(); go.remove();
+  }
+
+  // ── 旅程 ──
+  function openMenu() {
+    if (!state.as && !state.auto && state.me.auto) getAuto().catch(function () { /* 按下去時會再試一次 */ });
+    const trips = state.data.trips;
+    $('tripCard').replaceChildren(
+      ...(state.as ? [] : [line(' new', '+', '新增旅程', trips.length ? '' : '選好日期，那幾天的花費會自動加在一起', '', function () { editTrip(null); })]),
+      ...trips.map(function (t) {
+        return line('', '旅', t.name, span(t) + ' · ' + t.count + ' 筆', money(t.total), function () { openTrip(t.id); });
+      }));
+    $('accountBox').hidden = Boolean(state.as);
+    if (!state.as) $('accountCard').replaceChildren(
+      ...(state.me.admin ? [line('', '後', '後台', '看所有人的紀錄、加入新的人', '', openStage)] : []),
+      ...(state.me.auto ? [line('', '自', '開啟自動記帳', '', '', startAuto)] : []),
+      line('', '信', '寄自動記帳設定給我', '', '', function () {
+        toast('寄送中…');
+        call('mailSetup').then(function (done) { toast('已寄到 ' + done.email); }).catch(function (err) { toast('沒有寄成功：' + err.message); });
+      }),
+      line(' plain', '出', '登出', state.me.email, '', logout));
+    $('menu').showModal();
+    $('menu').scrollTop = 0;
+    document.activeElement.blur();
+  }
+
+  function editTrip(trip) {
+    const today = dayOf(new Date());
+    state.editingTrip = trip || { id: crypto.randomUUID(), isNew: true };
+    $('tripTitle').textContent = trip ? '修改旅程' : '新增旅程';
+    $('tName').value = trip ? trip.name : '';
+    $('tStart').value = trip ? trip.start : today;
+    $('tEnd').value = trip ? trip.end : today;
+    $('tripError').textContent = '';
+    $('tripDelete').hidden = !trip;
+    countDays();
+    $('tripEditor').showModal();
+    if (trip) document.activeElement.blur(); else $('tName').focus();
+  }
+
+  function countDays() {
+    const a = $('tStart').value, b = $('tEnd').value;
+    $('tDays').textContent = a && b && b >= a ? '共 ' + daysIn(a, b) + ' 天' : '';
+  }
+
+  function submitTrip(event) {
+    event.preventDefault();
+    const name = $('tName').value.trim(), start = $('tStart').value, end = $('tEnd').value;
+    const problem = !name ? '請幫旅程取個名字。' : !start || !end ? '請選開始和結束日期。' : end < start ? '結束日期不能比開始日期早。' : '';
+    $('tripError').textContent = problem;
+    if (problem) return;
+    const id = state.editingTrip.id;
+    setBusy(true);
+    call('saveTrip', { id: id, name: name, start: start, end: end }).then(function () {
+      $('tripEditor').close();
+      toast('已儲存');
+      return openTrip(id);
+    }).catch(function (err) { $('tripError').textContent = '沒有存成功：' + err.message; })
+      .finally(function () { setBusy(false); });
+  }
+
+  function deleteTrip() {
+    const gone = state.editingTrip;
+    setBusy(true);
+    call('removeTrip', { id: gone.id }).then(function () {
+      $('tripEditor').close();
+      toast('已刪除 ' + gone.name, function () {
+        call('saveTrip', gone).then(load).catch(function (err) { toast('復原失敗：' + err.message); });
+      });
+      return openTrip('');
+    }).catch(function (err) { $('tripError').textContent = '沒有刪除成功：' + err.message; })
+      .finally(function () { setBusy(false); });
+  }
+
+  /** 還沒手動選旅程時，跟著日期和分類自動帶（規則和 Code.gs 的 tripOf_ 一樣）。 */
+  function syncTrip() {
+    $('tripField').hidden = !state.data.trips.length || state.type !== '支出';
+    if (state.tripTouched) return;
+    const day = $('fDate').value;
+    const match = state.category !== '訂閱' && state.data.trips.find(function (t) { return t.start <= day && day <= t.end; });
+    $('fTrip').value = match ? match.id : '';
+  }
+
+  // ── 單一分類的歷史紀錄：先放這個月的，再補上之前月份 ──
+  function showHistory(box, cat) {
+    const id = state.as + '|' + cat + '|' + state.month;
+    const own = state.data.entries.filter(function (e) { return e.type === '支出' && e.category === cat; });
+    const draw = function (older, tail) {
+      const months = new Map();
+      own.concat(older).forEach(function (e) {
+        const m = e.date.slice(0, 7);
+        if (!months.has(m)) months.set(m, []);
+        months.get(m).push(e);
+      });
+      const section = el('section', '', el('h2', '', cat + '的歷史紀錄'));
+      months.forEach(function (items, m) {
+        const p = m.split('-');
+        section.append(el('div', 'day num', el('span', '', p[0] + '年' + Number(p[1]) + '月，' + items.length + ' 筆'), el('span', '', money(sum(items, '支出')))),
+          el('div', 'card', ...items.map(function (e) { return row(e, false, true); })));
+      });
+      section.append(tail);
+      box.replaceChildren(section);
+    };
+    const finish = function (data) {
+      const none = !own.length && !data.entries.length;
+      draw(data.entries, el('p', 'tail', none ? '還沒有' + cat + '的紀錄' : data.more ? '只顯示最近 300 筆' : '沒有更早的紀錄了'));
+    };
+    const fetchOlder = function () {
+      const cached = state.history && state.history.id === id ? state.history.data : null;
+      if (cached) finish(cached); else draw([], el('p', 'tail', '讀取更早的紀錄…'));
+      call('history', { category: cat, before: state.month }).then(function (data) {
+        if (state.focus !== cat || state.as + '|' + cat + '|' + state.month !== id || !box.isConnected) return;
+        state.history = { id: id, data: data };
+        finish(data);
+      }).catch(function (err) {
+        if (state.focus !== cat || !box.isConnected || cached) return;
+        const retry = el('button', 'link', '再試一次');
+        retry.type = 'button'; retry.onclick = fetchOlder;
+        draw([], el('p', 'tail', '讀不到更早的紀錄：' + err.message + ' ', retry));
+      });
+    };
+    fetchOlder();
+  }
+
+  // ── 圓環圖：每一段的長度就是該分類佔總支出的比例 ──
+  function drawRing(cats, totals, out, allLabel, onPick) {
+    const NS = 'http://www.w3.org/2000/svg', R = 107, MID = 130, EDGE = 129, LINE = 15;
+    const svg = document.createElementNS(NS, 'svg');
+    const make = function (tag, attrs) {
+      const n = document.createElementNS(NS, tag);
+      Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+      return svg.appendChild(n);
+    };
+    const at = function (angle) { return [MID + R * Math.sin(angle), MID - R * Math.cos(angle)].map(function (v) { return v.toFixed(2); }); };
+    svg.setAttribute('viewBox', '0 0 260 260');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', cats.length ? '支出比例：' + cats.map(function (c) { return c + ' ' + percent(totals[c], out); }).join('、') : '沒有支出');
+    if (!cats.length) make('circle', { cx: MID, cy: MID, r: R, class: 'none' });
+
+    let from = 0;
+    const small = [];
+    arrange(cats).forEach(function (c) {
+      const size = totals[c] / out * Math.PI * 2, to = from + size;
+      const gap = Math.min(0.026, size * 0.4);
+      const p = at(from + gap / 2), q = at(to - gap / 2);
+      const slice = cats.length === 1 ? make('circle', { cx: MID, cy: MID, r: R })
+        : make('path', { d: 'M' + p + 'A' + R + ' ' + R + ' 0 ' + (size - gap > Math.PI ? 1 : 0) + ' 1 ' + q });
+      slice.setAttribute('class', 'slice'); slice.dataset.cat = c; slice.style.stroke = colorOf(c);
+      slice.onclick = function () { pick(c); };
+      // 名稱和百分比直接寫在那一段上；太窄就改標在圓環外面。
+      const mid = (from + to) / 2;
+      const wide = Math.max(c.length * 14, 28), tall = 30;
+      const room = (Math.abs(Math.cos(mid)) * wide + Math.abs(Math.sin(mid)) * tall + 3) / R;
+      if (size > room) {
+        const m = at(mid);
+        const t = make('text', {});
+        t.dataset.cat = c;
+        t.style.fill = c === '購物' ? 'var(--on-c-deep)' : 'var(--on-c)';
+        [[c, -7.5, ''], [percent(totals[c], out), 8, 'pct']].forEach(function (part) {
+          const line = document.createElementNS(NS, 'tspan');
+          line.setAttribute('x', m[0]); line.setAttribute('y', Number(m[1]) + part[1]); line.setAttribute('class', part[2]);
+          line.textContent = part[0];
+          t.append(line);
+        });
+      } else {
+        small.push({ cat: c, mid: mid, right: Math.sin(mid) >= 0, y: MID - (EDGE + 10) * Math.cos(mid) });
+      }
+      from = to;
+    });
+
+    // 圓環外的標籤：左右各排一列，由上往下至少隔一行，並貼著圓環的弧線。
+    [true, false].forEach(function (right) {
+      const side = small.filter(function (x) { return x.right === right; }).sort(function (a, b) { return a.y - b.y; });
+      side.forEach(function (x, i) { if (i) x.y = Math.max(x.y, side[i - 1].y + LINE); });
+      const spill = side.length ? side[side.length - 1].y - (MID * 2 + 10) : 0;
+      if (spill > 0) side.forEach(function (x, i) { x.y = Math.min(x.y, MID * 2 + 10 - LINE * (side.length - 1 - i)); });
+      side.forEach(function (x) {
+        const sign = right ? 1 : -1;
+        const near = Math.max(0, Math.abs(x.y - MID) - 7); // 用文字靠圓心那一側算，字才不會壓到圓環
+        const arc = near < EDGE ? Math.sqrt(EDGE * EDGE - near * near) : 0;
+        const tip = MID + sign * Math.max(arc + 7, Math.abs(Math.sin(x.mid)) * EDGE + 4);
+        const start = [MID + EDGE * Math.sin(x.mid), MID - EDGE * Math.cos(x.mid)];
+        const line = make('path', { class: 'lead', d: 'M' + start.map(function (v) { return v.toFixed(1); }) + 'L' + tip.toFixed(1) + ',' + x.y.toFixed(1) });
+        line.dataset.cat = x.cat;
+        const t = make('text', { class: 'out', x: (tip + sign * 2).toFixed(1), y: x.y.toFixed(1) });
+        t.style.textAnchor = right ? 'start' : 'end';
+        t.textContent = x.cat + ' ' + percent(totals[x.cat], out);
+        t.dataset.cat = x.cat;
+        t.onclick = function () { pick(x.cat); };
+      });
+    });
+
+    const label = el('div', 'label'), total = el('div', 'total num'), share = el('div', 'share num');
+    const node = el('div', 'ring', svg, el('div', 'center', label, total, share));
+    // 點一段或點清單：中間和下方都換成那個分類，再點一次回到全部。
+    function pick(c) {
+      state.focus = c && c !== state.focus ? c : '';
+      const f = state.focus, text = money(f ? totals[f] || 0 : out);
+      label.textContent = f || allLabel;
+      total.textContent = text;
+      total.className = 'total num' + (text.length > 10 ? ' longer' : text.length > 8 ? ' long' : '');
+      share.textContent = f ? '佔 ' + percent(totals[f], out) : '';
+      svg.querySelectorAll('[data-cat]').forEach(function (n) { n.classList.toggle('dim', Boolean(f) && n.dataset.cat !== f); });
+      onPick(f);
+    }
+    return { node: node, pick: pick };
+  }
+
+  /** 從最大的開始排；下一個若跟前一個顏色易混，就先換別的分類。排不出來就照大小排。 */
+  function arrange(cats) {
+    const clash = function (a, b) { return CLASH.indexOf(a + b) > -1 || CLASH.indexOf(b + a) > -1; };
+    const next = function (done, rest) {
+      if (!rest.length) return clash(done[done.length - 1], done[0]) ? null : done;
+      for (const c of rest) {
+        if (clash(done[done.length - 1], c)) continue;
+        const found = next(done.concat(c), rest.filter(function (x) { return x !== c; }));
+        if (found) return found;
+      }
+      return null;
+    };
+    return cats.length < 3 ? cats : next([cats[0]], cats.slice(1)) || cats;
+  }
+
+  function row(e, pending, history) {
+    const when = pending || history ? Number(e.date.slice(5, 7)) + '/' + Number(e.date.slice(8)) + ' ' + e.time : e.time;
+    const meta = pending ? [e.pending, when] : history ? [when, e.method, e.pending] : [e.category, e.method, when];
+    const node = el('button', 'row',
+      el('span', 'tile', pending ? '?' : (GLYPH[e.category] || '他')),
+      el('span', 'main', el('div', 'title', e.title), el('div', 'meta num', meta.filter(Boolean).join(' · '))),
+      el('span', 'amt num' + (e.type === '收入' ? ' in' : ''), e.amount ? (e.type === '收入' ? '+' : '') + money(e.amount) : '—'));
+    if (!pending && e.type === '支出') node.querySelector('.tile').style.setProperty('--c', colorOf(e.category));
+    node.type = 'button';
+    node.onclick = function () { openEditor(e); };
+    return node;
+  }
+
+  /** 用到匯率的畫面要標示來源，這是免費匯率服務的使用條件。 */
+  function rateCredit() {
+    const a = el('a', 'credit', 'Rates By Exchange Rate API');
+    a.href = 'https://www.exchangerate-api.com'; a.target = '_blank'; a.rel = 'noopener';
+    return a;
+  }
+
+  // ── 新增、修改 ──
+  /** 選了外幣，就在金額下面先算出大約多少台幣。 */
+  function showRate() {
+    const code = $('fCur').value, box = $('fRate');
+    box.hidden = code === 'TWD';
+    if (box.hidden) return;
+    const draw = function () {
+      const table = state.rates, rate = table && table.rates[code], amount = typedAmount();
+      if (!rate) { box.textContent = '現在抓不到匯率，請改用台幣填。'; return; }
+      box.replaceChildren(amount > 0 ? '約 ' : '1 ' + $('fCur').selectedOptions[0].text + ' = ', el('b', '', amount > 0 ? money(Math.max(1, Math.round(amount * rate))) : 'NT$' + rate), ' · ', rateCredit());
+    };
+    if (state.rates) { draw(); return; }
+    box.textContent = '讀取匯率…';
+    call('rates').then(function (table) { state.rates = table; }, function () { state.rates = null; }).then(function () { if ($('fCur').value === code) draw(); });
+  }
+  function typedAmount() { return Number($('fAmount').value.normalize('NFKC').replace(/[,\s]/g, '')); }
+
+  function openEditor(entry) {
+    const now = new Date();
+    const thisMonth = state.month === monthOf(now);
+    state.editing = entry || { id: crypto.randomUUID(), isNew: true };
+    state.type = entry ? entry.type : '支出';
+    state.category = entry ? entry.category : '';
+    const locked = Boolean(state.as);
+    $('editorTitle').textContent = locked ? '帳目內容' : entry ? '修改帳目' : '記一筆';
+    $('editorHint').hidden = !(entry && entry.pending);
+    $('editorHint').textContent = entry && entry.pending ? entry.pending + (locked ? '。' : '。確認後按儲存。') : '';
+    $('fAmount').value = entry && entry.amount ? entry.amount : '';
+    $('fCur').replaceChildren(new Option('NT$', 'TWD'), ...state.data.currencies.map(function (c) { return new Option(c.name, c.code); }));
+    $('fCur').value = 'TWD';
+    state.rates = null; // 每次打開都用最新匯率
+    showRate();
+    $('fTitle').value = entry ? entry.title : '';
+    const trip = state.data.trip, today = dayOf(now);
+    $('fDate').value = entry ? entry.date
+      : trip ? (trip.start <= today && today <= trip.end ? today : trip.start)
+      : thisMonth ? today : state.month + '-01';
+    $('fTrip').replaceChildren(new Option('不算在旅程', ''), ...state.data.trips.map(function (t) { return new Option(t.name, t.id); }));
+    state.tripTouched = entry ? Boolean(entry.trip) : Boolean(trip); // 在旅程裡記的，改日期也還是算這趟（例如先買的機票）
+    $('fTrip').value = entry ? entry.tripId || '' : trip ? trip.id : '';
+    $('fTime').value = entry ? entry.time : pad(now.getHours()) + ':' + pad(now.getMinutes());
+    const methods = entry && entry.method && METHODS.indexOf(entry.method) === -1 ? [entry.method].concat(METHODS) : METHODS;
+    $('fMethod').replaceChildren(...methods.map(function (m) { return new Option(m, m); }));
+    $('fMethod').value = entry && entry.method ? entry.method : '現金';
+    $('fNote').value = entry ? entry.note : '';
+    $('editorError').textContent = '';
+    $('deleteBtn').hidden = !entry;
+    drawChoices();
+    $('editorActions').hidden = locked;
+    $('editorForm').querySelectorAll('input, select, .seg button, .chips button').forEach(function (n) { n.disabled = locked; });
+    $('editor').showModal();
+    $('editor').scrollTop = 0;
+    if (locked) document.activeElement.blur(); else if (!entry || !entry.amount) $('fAmount').focus(); else document.activeElement.blur();
+  }
+
+  function drawChoices() {
+    const pick = function (label, on, fn) {
+      const b = el('button', '', label);
+      b.type = 'button'; b.setAttribute('aria-pressed', String(on));
+      b.onclick = function () { fn(); drawChoices(); };
+      return b;
+    };
+    $('typeSeg').replaceChildren(...Object.keys(state.data.categories).map(function (t) {
+      return pick(t, state.type === t, function () { if (state.type !== t) { state.type = t; state.category = ''; } });
+    }));
+    $('catChips').replaceChildren(...state.data.categories[state.type].map(function (c) {
+      return pick(c, state.category === c, function () { state.category = c; });
+    }));
+    syncTrip();
+  }
+
+  function submitEditor(event) {
+    event.preventDefault();
+    if (state.as) return;
+    const amount = typedAmount();
+    let problem = '';
+    if (!(amount > 0)) problem = '請輸入大於 0 的金額。';
+    else if (!state.category) problem = '請選一個分類。';
+    else if (!$('fDate').value || !$('fTime').value) problem = '請填日期和時間。';
+    $('editorError').textContent = problem;
+    if (problem) return;
+    setBusy(true);
+    call('save', {
+      id: state.editing.id, type: state.type, amount: amount, currency: $('fCur').value, category: state.category,
+      title: $('fTitle').value, date: $('fDate').value, time: $('fTime').value.slice(0, 5),
+      method: $('fMethod').value, note: $('fNote').value,
+      tripId: state.data.trips.length ? (state.type === '支出' ? $('fTrip').value : '') : undefined,
+    }).then(function (saved) {
+      $('editor').close();
+      const done = saved.original ? '已儲存 ' + saved.original + '，約 ' + money(saved.amount) : '已儲存';
+      if (state.editing.isNew) { // 修改舊帳時留在原本的畫面
+        state.focus = '';
+        if (!state.trip || saved.tripId !== state.trip) { state.trip = ''; state.month = saved.date.slice(0, 7); }
+      }
+      toast(done);
+      return load();
+    }).catch(function (err) { $('editorError').textContent = '沒有存成功：' + err.message; })
+      .finally(function () { setBusy(false); });
+  }
+
+  function removeEditing() {
+    const gone = state.editing;
+    setBusy(true);
+    call('remove', { id: gone.id }).then(function () {
+      $('editor').close();
+      toast('已刪除 ' + gone.title, function () {
+        call('save', gone).then(load).catch(function (err) { toast('復原失敗：' + err.message); });
+      });
+      return load();
+    }).catch(function (err) { $('editorError').textContent = '沒有刪除成功：' + err.message; })
+      .finally(function () { setBusy(false); });
+  }
+
+  function setBusy(on) {
+    document.querySelectorAll('dialog .primary, dialog .danger, .gate .primary').forEach(function (b) {
+      b.disabled = on;
+      if (!b.classList.contains('primary')) return;
+      b.dataset.label = b.dataset.label || b.textContent;
+      b.textContent = on ? '處理中…' : b.dataset.label;
+    });
+  }
+
+  function toast(message, undo, label) {
+    const box = $('toast'), button = box.querySelector('button');
+    clearTimeout(state.toastTimer);
+    box.querySelector('span').textContent = message;
+    button.hidden = !undo;
+    button.textContent = label || '復原';
+    button.onclick = function () { box.hidden = true; undo(); };
+    box.hidden = false;
+    state.toastTimer = setTimeout(function () { box.hidden = true; }, undo ? 7000 : 2500);
+  }
+
+  // ── 啟動 ──
+  $('prev').onclick = function () { moveMonth(-1); };
+  $('next').onclick = function () { moveMonth(1); };
+  function moveMonth(step) {
+    const p = state.month.split('-').map(Number);
+    state.home = false;
+    state.month = monthOf(new Date(p[0], p[1] - 1 + step, 1));
+    state.focus = '';
+    load();
+  }
+  $('add').onclick = function () { if (state.data) openEditor(null); };
+  $('back').onclick = goBack;
+  $('menuBtn').onclick = $('personBtn').onclick = openMenu;
+  $('inviteForm').onsubmit = submitInvite;
+  $('editTrip').onclick = function () { editTrip(state.data.trip); };
+  $('tripForm').onsubmit = submitTrip;
+  $('tripDelete').onclick = deleteTrip;
+  $('tStart').onchange = function () { if ($('tEnd').value < $('tStart').value) $('tEnd').value = $('tStart').value; countDays(); };
+  $('tEnd').onchange = countDays;
+  $('fCur').onchange = showRate;
+  $('fAmount').oninput = showRate;
+  $('fDate').onchange = syncTrip;
+  $('fTrip').onchange = function () { state.tripTouched = true; };
+  $('editorForm').onsubmit = submitEditor;
+  $('deleteBtn').onclick = removeEditing;
+  document.querySelectorAll('[data-close]').forEach(function (b) { b.onclick = function () { b.closest('dialog').close(); }; });
+  $('mailForm').onsubmit = function (e) { e.preventDefault(); sendCode($('gateMail').value.trim()); };
+  $('codeForm').onsubmit = submitCode;
+  $('gateAgain').onclick = function () { sendCode(state.mail); };
+  $('gateBack').onclick = function () { wait(''); $('gateError').textContent = ''; showStep(''); $('gateMail').focus(); };
+  // 付完款切回來時，自動抓最新帳目。
+  // 離開超過 5 分鐘或換了一天，就當成重新打開：旅程中回到旅程，平常回到這個月。
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { state.hiddenAt = Date.now(); return; }
+    if (!state.key || !state.data || state.as || document.querySelector('dialog[open]')) return;
+    if (Date.now() - state.hiddenAt > 5 * 60000 || dayOf(new Date()) !== state.day) state.home = true;
+    load();
+  });
+
+  state.key = savedKey();
+  if (state.key) load(); else showGate();
+})();
+</script>
+</body>
+</html>
