@@ -217,6 +217,13 @@
   .gate input { width: 100%; min-height: 52px; border-radius: 14px; border: 1px solid var(--line); background: var(--card); padding: 0 16px; margin-bottom: 12px; }
 
   #menu h2 { margin: 24px 0 8px; }
+  .step .title { white-space: normal; }
+  .step.done .tile { background: var(--accent); color: var(--on-accent); }
+  .step svg { width: 20px; height: 20px; vertical-align: -4px; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .go { flex: none; display: grid; place-items: center; min-width: 76px; min-height: 44px; padding: 0 16px; border-radius: 22px; background: var(--tile); color: var(--accent); font-weight: 600; text-decoration: none; }
+  .go.now { background: var(--accent); color: var(--on-accent); }
+  .go:active { opacity: .7; }
+  .lead { margin: 0 0 12px; color: var(--ink2); font-size: 14px; }
   .row.off { opacity: .55; }
   .row.plain .title { white-space: normal; overflow-wrap: anywhere; }
   .who { margin: 0 0 16px; color: var(--ink2); font-size: 14px; text-align: center; overflow-wrap: anywhere; }
@@ -238,6 +245,7 @@
 
 <main id="gate" class="gate" hidden>
   <h1>登入記8</h1>
+  <p id="gateOut" hidden>這裡不能放到主畫面。請先按「⋯」或分享，選「用 Safari 打開」。</p>
   <form id="mailForm" novalidate>
     <p>輸入你的信箱，會寄一組驗證碼給你。</p>
     <input id="gateMail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" maxlength="100" aria-label="信箱" placeholder="你的信箱">
@@ -320,19 +328,27 @@
   </form>
 </dialog>
 
-<dialog id="invite" aria-labelledby="inviteTitle">
-  <form class="sheet" id="inviteForm" novalidate>
-    <div class="bar-top"><h1 id="inviteTitle">加入新的人</h1>
+<dialog id="home" aria-labelledby="homeTitle">
+  <div class="sheet">
+    <div class="bar-top"><h1 id="homeTitle">放到主畫面</h1>
       <button type="button" class="icon" data-close aria-label="關閉"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <p class="lead">放好之後從主畫面打開，就跟一般 App 一樣，也不用再登入。</p>
     <div class="card">
-      <div class="field"><label for="iMail">信箱</label><input id="iMail" type="email" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="100" placeholder="對方的信箱"></div>
+      <div class="row step"><span class="tile">1</span><span class="main"><span class="title">按 Safari 的分享 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg></span><div class="meta">沒看到的話，先按右下角的「⋯」</div></span></div>
+      <div class="row step"><span class="tile">2</span><span class="main"><span class="title">往下滑，選「加入主畫面」</span><div class="meta">沒看到的話，先按「更多」</div></span></div>
+      <div class="row step"><span class="tile">3</span><span class="main"><span class="title">按右上角的「加入」</span></span></div>
     </div>
-    <p class="tail">會從你的 Gmail 寄邀請信，信裡會寫明你看得到對方的帳。</p>
-    <div class="form-actions">
-      <p class="error" id="inviteError" role="alert"></p>
-      <button class="primary" data-label="加入並寄邀請信">加入並寄邀請信</button>
-    </div>
-  </form>
+  </div>
+</dialog>
+
+<dialog id="auto" aria-labelledby="autoTitle">
+  <div class="sheet">
+    <div class="bar-top"><h1 id="autoTitle">自動記帳</h1>
+      <button type="button" class="icon" data-close aria-label="關閉"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <p class="lead">刷卡、Apple Pay、LINE Pay 付完就自動記好。照順序按三下，只要做這一次。</p>
+    <div class="card" id="autoCard"></div>
+    <p class="tail" id="autoTail" role="status"></p>
+  </div>
 </dialog>
 
 <div class="toast" id="toast" role="status" hidden><span></span><button type="button" hidden>復原</button></div>
@@ -341,6 +357,7 @@
 (function () {
   'use strict';
   const SERVER = 'https://script.google.com/macros/s/AKfycbw04H8-8xbaWg4JuIEi3gMpeYBby1YvgdwWZK0NxcrfV0a0MNrRHSZKKAwcq84NV55GfA/exec';
+  const SHORTCUT = '', SHORTCUT_NAME = '記8'; // 自動記帳捷徑的 iCloud 連結，裡面沒有任何人的金鑰
   const $ = function (id) { return document.getElementById(id); };
   const GLYPH = { '購物': '購', '服飾': '服', '吃': '吃', '訂閱': '訂', '交通': '交', '其他': '他', '接案': '案', '薪水': '薪', '其他收入': '收' };
   const COLOR = { '購物': 'buy', '服飾': 'wear', '吃': 'eat', '訂閱': 'sub', '交通': 'move', '其他': 'other' };
@@ -349,14 +366,16 @@
   const METHODS = ['現金', 'Apple Pay', '信用卡', '轉帳', '電子支付'];
   const NO_TRIP = '不算'; // 和 Code.gs 一樣：手動排除在旅程外
   const TOUCH = matchMedia('(pointer: coarse)').matches;
+  const PHONE = /iPhone/.test(navigator.userAgent), HOME = navigator.standalone === true;
+  const INSIDE = /\bLine\/|FBAN|FBAV|Instagram|MicroMessenger/.test(navigator.userAgent); // 在別的 App 裡面打開，不能放到主畫面
   const CALM = matchMedia('(prefers-reduced-motion: reduce)');
   const EASE = 'cubic-bezier(.22, .8, .24, 1)';
 
   const state = {
     key: '', month: monthOf(new Date()), trip: '', focus: '', as: '', asOff: false, stage: false, people: null, guests: {},
     data: null, sig: '', day: '', hiddenAt: Infinity, spots: [], fresh: '', shown: 0, ring: null, turn: null, hold: false, later: false, stale: false,
-    rev: 0, pulling: '', behind: false, misses: 0, trouble: '', retry: 0, old: false,
-    mail: '', againTimer: 0, auto: null, editing: null, type: '支出', category: '', tripTouched: false, editingTrip: null, padFresh: false, toastTimer: 0,
+    rev: 0, pulling: '', behind: false, misses: 0, trouble: '', retry: 0,
+    mail: '', againTimer: 0, auto: null, met: false, editing: null, type: '支出', category: '', tripTouched: false, editingTrip: null, padFresh: false, toastTimer: 0,
   };
   // 手機上的那一份帳。畫面都從這裡算，不用等網路；改過的先排在 queue，背後再一筆一筆送上去。
   let db = null, queue = [], sending = null;
@@ -420,38 +439,20 @@
       }).finally(function () { clearTimeout(timer); });
   }
 
-  function fetchAll(as, tag) {
-    if (state.old) return pieces(as);
-    return call('all', { as: as || undefined, tag: tag || undefined }).catch(function (err) {
-      if (!/不認得的操作|只能看自己的帳目/.test(err.message)) throw err;
-      state.old = true;
-      return pieces(as);
-    });
-  }
-  // 後端還沒換成新版時，用舊的動作拼出同一份資料。換好之後這段可以刪。
-  function pieces(as) {
-    const now = new Date(), who = as || undefined;
-    const asks = [1, 0, -1].map(function (n) { return call('list', { month: monthOf(new Date(now.getFullYear(), now.getMonth() + n, 1)), as: who }); })
-      .concat(Object.keys(COLOR).map(function (c) { return call('history', { category: c, before: '9999-12', as: who }); }), as ? [] : [call('home', { day: dayOf(now) })]);
-    return Promise.all(asks).then(function (parts) {
-      const rows = new Map();
-      parts.forEach(function (p) { p.entries.concat(p.pending || []).forEach(function (e) { rows.set(e.id, e); }); });
-      return { me: as ? db.me : parts[parts.length - 1].me, entries: Array.from(rows.values()), trips: parts[0].trips, categories: parts[0].categories, currencies: parts[0].currencies, tag: '' };
-    });
-  }
-
   /** 背景更新：畫面先用手機上的，拿到不一樣的才重畫。 */
   function pull() {
     const as = state.as, key = state.key, rev = state.rev, mine = as ? state.guests[as] : db;
     if (!key || state.pulling === key + as) return;
     state.pulling = key + as;
-    fetchAll(as, mine && mine.tag).then(function (data) {
+    call('all', { as: as || undefined, tag: mine && mine.tag || undefined }).then(function (data) {
       if (state.pulling === key + as) state.pulling = '';
       if (key !== state.key) return;
       state.misses = 0; state.trouble = '';
       if (!as && rev !== state.rev) { state.behind = true; flush(); return; } // 等的時候你又改了帳，這份已經舊了，全部送完再拿一次
       if (as) { if (!data.same) state.guests[as] = data; } else if (!data.same) adopt(data);
       draw();
+      if ($('auto').open) drawAuto();
+      welcome();
     }).catch(function (err) {
       if (state.pulling === key + as) state.pulling = '';
       if (key !== state.key) return;
@@ -574,6 +575,7 @@
     document.querySelectorAll('dialog[open]').forEach(function (d) { d.close(); });
     $('app').hidden = true; $('gate').hidden = false;
     $('gateError').textContent = message || '';
+    $('gateOut').hidden = !INSIDE;
     showStep(waitingMail());
   }
 
@@ -581,7 +583,7 @@
   function showStep(mail) {
     state.mail = mail;
     $('mailForm').hidden = Boolean(mail); $('codeForm').hidden = !mail;
-    $('codeHint').textContent = mail ? '驗證碼已寄到 ' + mail + '。沒收到的話，先看垃圾郵件，再確認信箱有沒有打錯、管理者有沒有把你加進名單。' : '';
+    $('codeHint').textContent = mail ? '驗證碼已寄到 ' + mail + '。沒收到的話，看看垃圾郵件，再確認信箱有沒有打錯。' : '';
     $('gateCode').value = '';
     if (mail) $('gateCode').focus();
   }
@@ -636,8 +638,8 @@
     try { if (state.key) localStorage.setItem('ledger-out', state.key.slice(-12)); } catch (e) { /* 存不了就算了 */ }
     clearTimeout(state.retry);
     if (state.turn) state.turn.end(true);
-    db = null; queue = []; sending = null; keep('ledger-db', null);
-    Object.assign(state, { key: '', data: null, sig: '', auto: null, as: '', stage: false, people: null, guests: {}, trip: '', focus: '', spots: [], misses: 0, trouble: '', rev: state.rev + 1 });
+    db = null; queue = []; sending = null; keep('ledger-db', null); keep('ledger-added', null); keep('ledger-met-auto', null);
+    Object.assign(state, { key: '', data: null, sig: '', auto: null, met: false, as: '', stage: false, people: null, guests: {}, trip: '', focus: '', spots: [], misses: 0, trouble: '', rev: state.rev + 1 });
     remember(''); page.replaceChildren();
     showGate(message);
   }
@@ -813,7 +815,7 @@
   }
 
   function drawStage() {
-    const add = line(' new', '+', '加入新的人', '', '', function () { $('iMail').value = ''; $('inviteError').textContent = ''; openSheet($('invite')); $('iMail').focus({ preventScroll: true }); });
+    const add = line(' new', '+', '分享記8 給別人', '有網址就能自己登入使用', '', share);
     const rows = state.people.people.map(function (p) {
       const meta = [p.off ? '已停用' : p.admin ? '你' : '', '這個月 ' + p.count + ' 筆', p.last ? '最後使用 ' + Number(p.last.slice(5, 7)) + '/' + Number(p.last.slice(8)) : '還沒登入過'];
       return line(' plain' + (p.off ? ' off' : ''), p.email[0].toUpperCase(), p.email, meta.filter(Boolean).join(' · '), money(p.total), function () { openPerson(p); });
@@ -831,19 +833,11 @@
     if (!p.admin) pull();
   }
 
-  function submitInvite(event) {
-    event.preventDefault();
-    const mail = $('iMail').value.trim();
-    const problem = /^\S+@\S+\.\S+$/.test(mail) ? '' : '請輸入完整的信箱。';
-    $('inviteError').textContent = problem;
-    if (problem) return;
-    setBusy(true);
-    call('invite', { email: mail }).then(function (done) {
-      closeSheet($('invite'));
-      toast('已加入 ' + done.email);
-      return readStage();
-    }).catch(function (err) { $('inviteError').textContent = '沒有加入成功：' + err.message; })
-      .finally(function () { setBusy(false); });
+  /** 加上這個參數，從 LINE 點開會直接用 Safari 打開，才能放到主畫面。 */
+  function share() {
+    const url = location.origin + location.pathname + '?openExternalBrowser=1';
+    if (navigator.share) navigator.share({ title: '記8', url: url }).catch(function () { /* 按取消而已 */ });
+    else navigator.clipboard.writeText(url).then(function () { toast('網址已複製'); }, function () { toast(url); });
   }
 
   function setPerson(mail, on) {
@@ -963,29 +957,40 @@
     box.replaceChildren(section);
   }
 
-  /** 一按就複製金鑰並打開做好的捷徑。金鑰要先拿好，不然 iPhone 不讓網頁複製。 */
-  function getAuto() {
-    return call('autoSetup').then(function (a) { state.auto = a; return a; });
+  // ── 第一次用：放到主畫面，再開自動記帳 ──
+  function linked() { return db ? Number(db.me.linked || 0) : 0; } // 0 還沒連接，1 連接過，2 已經收過付款通知
+  /** 該做的事自己跳出來，不用去選單找。每一種只跳一次。 */
+  function welcome() {
+    if (state.met || !PHONE || !db || state.as || state.stage || sheetOpen()) return;
+    state.met = true;
+    if (!HOME) { if (!INSIDE && !read('ledger-met-home')) { keep('ledger-met-home', true); openSheet($('home')); } return; }
+    if (SHORTCUT && !linked() && !read('ledger-met-auto')) { keep('ledger-met-auto', true); openAuto(); }
   }
-  function startAuto() {
-    const a = state.auto;
-    if (!a) return void getAuto().then(function () { toast('準備好了', startAuto, '開啟'); }).catch(function (err) { toast('沒有成功：' + err.message); });
-    if (!a.link) return toast('捷徑還沒有放上來');
-    const box = el('textarea', '');
-    box.value = a.key; box.readOnly = true; box.style.cssText = 'position:fixed;top:0;opacity:0;font-size:16px';
-    document.body.append(box); box.select(); box.setSelectionRange(0, a.key.length);
-    let copied = false;
-    try { copied = document.execCommand('copy'); } catch (e) { /* 改用下面的方法 */ }
-    box.remove();
-    if (!copied && navigator.clipboard) navigator.clipboard.writeText(a.key).catch(function () { toast('金鑰沒有複製成功，請用信裡的金鑰'); });
-    toast('金鑰已複製，加入捷徑時貼上');
-    const go = el('a', ''); go.href = a.link; go.target = '_blank'; go.rel = 'noopener';
-    document.body.append(go); go.click(); go.remove();
+  function openAuto() {
+    drawAuto(); openSheet($('auto'));
+    if (!state.auto) call('autoSetup').then(function (a) { state.auto = a; drawAuto(); }).catch(function (err) { $('autoTail').textContent = '還沒準備好：' + err.message; });
+  }
+  function drawAuto() {
+    const n = linked(), now = n > 1 ? 0 : n ? 3 : read('ledger-added') ? 2 : 1, name = encodeURIComponent(SHORTCUT_NAME);
+    const step = function (i, done, title, meta, label, href, tap) {
+      const a = el('a', 'go' + (now === i ? ' now' : ''), label);
+      if (href) a.href = href;
+      a.setAttribute('role', 'button');
+      a.setAttribute('aria-label', label + '：' + title);
+      a.onclick = function (e) { if (!href) { e.preventDefault(); toast(i === 1 ? '捷徑還沒有放上來' : '準備中，請再按一次'); } else if (tap) tap(); };
+      if (i === 1) { a.target = '_blank'; a.rel = 'noopener'; }
+      return el('div', 'row step' + (done ? ' done' : ''), el('span', 'tile', done ? '✓' : String(i)), el('span', 'main', el('div', 'title', title), el('div', 'meta', meta)), a);
+    };
+    $('autoCard').replaceChildren(
+      step(1, n > 0, '加入捷徑', '銀行和付款 App 都選好了', '加入', SHORTCUT, function () { keep('ledger-added', true); setTimeout(drawAuto, 600); }),
+      step(2, n > 0, '連接到你的記8', '問能不能連線時，選「允許」', '連接', state.auto ? 'shortcuts://run-shortcut?name=' + name + '&input=text&text=' + encodeURIComponent(state.auto.key) : ''),
+      step(3, n > 1, '打開開關', '最上面的自動化，開關打開', '打開', 'shortcuts://open-shortcut?name=' + name));
+    $('autoTail').textContent = n > 1 ? '自動記帳運作中。付款 App 的通知要開著，沒跳通知的付款記不到。'
+      : n ? '已經連上。開關打開後，下一次付款就會自動出現。' : '需要 iOS 27。付款 App 的通知要開著，沒跳通知的付款記不到。';
   }
 
   // ── 旅程 ──
   function openMenu() {
-    if (!state.as && !state.auto && db.me.auto) getAuto().catch(function () { /* 按下去時會再試一次 */ });
     const trips = state.data.trips;
     $('tripCard').replaceChildren(
       ...(state.as ? [] : [line(' new', '+', '新增旅程', trips.length ? '' : '選好日期，那幾天的花費會自動加在一起', '', function () { editTrip(null); })]),
@@ -994,12 +999,9 @@
       }));
     $('accountBox').hidden = Boolean(state.as);
     if (!state.as) $('accountCard').replaceChildren(
-      ...(db.me.admin ? [line('', '後', '後台', '看所有人的紀錄、加入新的人', '', function () { openStage('push'); })] : []),
-      ...(db.me.auto ? [line('', '自', '開啟自動記帳', '', '', startAuto)] : []),
-      line('', '信', '寄自動記帳設定給我', '', '', function () {
-        toast('寄送中…');
-        call('mailSetup').then(function (done) { toast('已寄到 ' + done.email); }).catch(function (err) { toast('沒有寄成功：' + err.message); });
-      }),
+      ...(db.me.admin ? [line('', '後', '後台', '看所有人的紀錄、分享給別人', '', function () { openStage('push'); })] : []),
+      ...(PHONE && (SHORTCUT || db.me.admin) ? [line('', '自', '自動記帳', ['付完款自動記下來', '差一步：打開開關', '運作中'][linked()], '', openAuto)] : []),
+      ...(PHONE && !HOME ? [line('', '主', '放到主畫面', '跟一般 App 一樣打開', '', function () { openSheet($('home')); })] : []),
       line(' plain', '出', '登出', db.me.email, '', logout));
     openSheet($('menu'));
   }
@@ -1441,7 +1443,7 @@
   }
 
   function setBusy(on) {
-    document.querySelectorAll('#invite .primary, .gate .primary').forEach(function (b) {
+    document.querySelectorAll('.gate .primary').forEach(function (b) {
       b.disabled = on;
       b.dataset.label = b.dataset.label || b.textContent;
       b.textContent = on ? '處理中…' : b.dataset.label;
@@ -1473,7 +1475,6 @@
   $('add').onclick = function () { if (state.data) openEditor(null); };
   $('back').onclick = goBack;
   $('menuBtn').onclick = $('personBtn').onclick = openMenu;
-  $('inviteForm').onsubmit = submitInvite;
   $('editTrip').onclick = function () { editTrip(state.data.trip); };
   $('tripForm').onsubmit = submitTrip;
   $('tripDelete').onclick = deleteTrip;
@@ -1525,12 +1526,17 @@
   addEventListener('online', function () { state.misses = 0; draw(); flush(); pull(); });
   addEventListener('offline', function () { draw(); });
   // 停在畫面上時也會自己更新，剛刷的那筆會自己出現。
-  setInterval(function () { if (!document.hidden && !state.old && !state.stage && !sheetOpen()) pull(); }, 30000);
+  setInterval(function () { if (!document.hidden && !state.stage && (!sheetOpen() || $('auto').open)) pull(); }, 30000);
+  // 正在設定自動記帳：一連上就馬上打勾。
+  setInterval(function () { if (!document.hidden && $('auto').open && !linked()) pull(); }, 4000);
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function () { /* 沒有也能用，只是沒網路時打不開 */ });
     navigator.serviceWorker.onmessage = function (e) { if (e.data === 'new') state.stale = true; };
   }
+
+  // 從 LINE 點進來：請它改用 Safari 打開，才能放到主畫面。
+  if (/\bLine\//.test(navigator.userAgent) && !/openExternalBrowser/.test(location.search)) location.replace(location.pathname + '?openExternalBrowser=1');
 
   state.key = savedKey();
   if (state.key) {
