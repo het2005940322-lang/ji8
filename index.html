@@ -345,7 +345,7 @@
   <div class="sheet">
     <div class="bar-top"><h1 id="autoTitle">自動記帳</h1>
       <button type="button" class="icon" data-close aria-label="關閉"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <p class="lead">刷卡、Apple Pay、LINE Pay 付完就自動記好。照順序按三下，只要做這一次。</p>
+    <p class="lead">刷卡、Apple Pay、LINE Pay 付完就自動記好。按兩下就好，只要做這一次。</p>
     <div class="card" id="autoCard"></div>
     <p class="tail" id="autoTail" role="status"></p>
   </div>
@@ -971,7 +971,7 @@
     if (!state.auto) call('autoSetup').then(function (a) { state.auto = a; drawAuto(); }).catch(function (err) { $('autoTail').textContent = '還沒準備好：' + err.message; });
   }
   function drawAuto() {
-    const n = linked(), now = n > 1 ? 0 : n ? 3 : read('ledger-added') ? 2 : 1, name = encodeURIComponent(SHORTCUT_NAME);
+    const n = linked(), now = n > 1 ? 0 : n || read('ledger-added') ? 2 : 1;
     const step = function (i, done, title, meta, label, href, tap) {
       const a = el('a', 'go' + (now === i ? ' now' : ''), label);
       if (href) a.href = href;
@@ -982,9 +982,9 @@
       return el('div', 'row step' + (done ? ' done' : ''), el('span', 'tile', done ? '✓' : String(i)), el('span', 'main', el('div', 'title', title), el('div', 'meta', meta)), a);
     };
     $('autoCard').replaceChildren(
-      step(1, n > 0, '加入捷徑', '銀行和付款 App 都選好了', '加入', SHORTCUT, function () { keep('ledger-added', true); setTimeout(drawAuto, 600); }),
-      step(2, n > 0, '連接到你的記8', '問能不能連線時，選「允許」', '連接', state.auto ? 'shortcuts://run-shortcut?name=' + name + '&input=text&text=' + encodeURIComponent(state.auto.key) : ''),
-      step(3, n > 1, '打開開關', '最上面的自動化，開關打開', '打開', 'shortcuts://open-shortcut?name=' + name));
+      step(1, n > 0, '加入捷徑', '加好之後，再回來這裡', '加入', SHORTCUT, function () { keep('ledger-added', true); setTimeout(drawAuto, 600); }),
+      // 捷徑收到金鑰、連上之後，會自己跳到有開關的那一頁。
+      step(2, n > 1, '打開自動記帳', '選「允許」，再打開最上面的開關', '打開', state.auto ? 'shortcuts://run-shortcut?name=' + encodeURIComponent(SHORTCUT_NAME) + '&input=text&text=' + encodeURIComponent(state.auto.key) : ''));
     $('autoTail').textContent = n > 1 ? '自動記帳運作中。付款 App 的通知要開著，沒跳通知的付款記不到。'
       : n ? '已經連上。開關打開後，下一次付款就會自動出現。' : '需要 iOS 27。付款 App 的通知要開著，沒跳通知的付款記不到。';
   }
