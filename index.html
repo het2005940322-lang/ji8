@@ -224,6 +224,35 @@
   .go.now { background: var(--accent); color: var(--on-accent); }
   .go:active { opacity: .7; }
   .lead { margin: 0 0 12px; color: var(--ink2); font-size: 14px; }
+  /* 使用說明：一張講一件事，左右滑 */
+  .cards { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -16px; }
+  .cards::-webkit-scrollbar { display: none; }
+  .cards:focus { outline: none; }
+  .cards section { flex: 0 0 100%; min-width: 0; padding: 0 16px; scroll-snap-align: start; scroll-snap-stop: always; }
+  .cards h2 { margin: 20px 0 6px; font-size: 21px; font-weight: 700; color: var(--ink); }
+  .cards p { margin: 0; min-height: 104px; color: var(--ink2); font-size: 16px; line-height: 1.6; }
+  .demo { height: 204px; display: flex; flex-direction: column; justify-content: center; border-radius: 18px; background: var(--tile); padding: 0 16px; }
+  .demo .card { margin: 0; }
+  .demo .down { height: 32px; display: grid; place-items: center; color: var(--accent); font-weight: 700; }
+  .demo .demo-h { margin: 0 0 8px; font-size: 15px; }
+  .demo-money { text-align: center; font-size: 22px; color: var(--ink2); }
+  .demo-money b { font-size: 46px; color: var(--ink); }
+  .demo-chips { display: flex; justify-content: center; gap: 8px; margin-top: 14px; }
+  .demo-chips span { padding: 8px 14px; border-radius: 18px; background: var(--card); color: var(--ink); font-size: 15px; }
+  .demo-chips .on { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+  .demo-ring { width: 160px; height: 160px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(closest-side, var(--tile) 66%, transparent 67%), conic-gradient(var(--c-eat) 0 62%, var(--c-move) 62% 82%, var(--c-buy) 82%); }
+  .demo-ring span { text-align: center; font-size: 26px; font-weight: 700; line-height: 1.2; }
+  .demo-ring small { display: block; font-size: 14px; font-weight: 400; color: var(--ink2); }
+  .demo-list { margin: 0; padding: 0; list-style: none; font-size: 15px; line-height: 1.5; }
+  .demo-list li { padding: 7px 0; color: var(--ink2); }
+  .demo-list b { color: var(--ink); }
+  .dots { display: flex; justify-content: center; gap: 8px; margin: 12px 0 16px; }
+  .dots i { width: 8px; height: 8px; border-radius: 4px; background: var(--line); transition: width .25s, background .25s; }
+  .dots i.on { width: 22px; background: var(--accent); }
+  a.primary { display: grid; place-items: center; text-decoration: none; }
+  a.primary[hidden] { display: none; }
+  #auto .lead { margin: 4px 0 20px; font-size: 16px; line-height: 1.6; }
+  .later { display: block; width: 100%; min-height: 48px; margin-top: 8px; color: var(--ink2); font-size: 15px; }
   .row.off { opacity: .55; }
   .row.plain .title { white-space: normal; overflow-wrap: anywhere; }
   .who { margin: 0 0 16px; color: var(--ink2); font-size: 14px; text-align: center; overflow-wrap: anywhere; }
@@ -341,13 +370,30 @@
   </div>
 </dialog>
 
+<dialog id="guide" aria-labelledby="guideTitle">
+  <div class="sheet">
+    <div class="bar-top"><h1 id="guideTitle">怎麼用記8</h1>
+      <button type="button" class="icon" data-close aria-label="關閉"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="cards" id="guideCards" tabindex="0" aria-label="左右滑看說明">
+      <section><div class="demo" aria-hidden="true"><div class="card note"><div class="row"><span class="tile">銀</span><span class="main"><div class="title">您的信用卡消費 NT$120</div><div class="meta">剛剛 · 銀行通知</div></span><span class="amt num"></span></div></div><div class="down">↓</div><div class="card"><div class="row"><span class="tile">吃</span><span class="main"><div class="title">星巴克</div><div class="meta">吃 · 信用卡</div></span><span class="amt num">NT$120</span></div></div></div><h2>付完款，自動記好</h2><p id="guideAuto">刷卡、Apple Pay、LINE Pay 付款後，手機跳出付款通知，記8 就會自己記下來，也會分好類。</p></section>
+      <section><div class="demo" aria-hidden="true"><div class="demo-money num">NT$ <b>120</b></div><div class="demo-chips"><span class="on">吃</span><span>購物</span><span>交通</span><span>服飾</span></div></div><h2>付現金，按「記一筆」</h2><p>輸入金額、選分類、按儲存就好。用外幣付的，點金額左邊的「NT$」換幣別，會自動換算成台幣。</p></section>
+      <section><div class="demo" aria-hidden="true"><div class="demo-ring"><span class="num">62%<small>吃</small></span></div></div><h2>點圓圈，看錢花在哪</h2><p>點一個分類，下面會變成它的所有紀錄，按左上角「回到全部」就回來。左右滑，可以看別的月份。</p></section>
+      <section><div class="demo" aria-hidden="true"><h2 class="demo-h">需要你確認（1）</h2><div class="card"><div class="row"><span class="tile">他</span><span class="main"><div class="title">店名不明</div><div class="meta">點一下，補上店名</div></span><span class="amt num">NT$350</span></div></div></div><h2>記錯了，點那一筆就能改</h2><p>金額、分類、日期都能改，也可以刪除。記8 看不懂的付款會放在「需要你確認」，看過沒問題就按儲存。</p></section>
+      <section><div class="demo" aria-hidden="true"><div class="card"><div class="row"><span class="tile">旅</span><span class="main"><div class="title">東京五天</div><div class="meta">3/1–3/5 · 18 筆</div></span><span class="amt num">NT$32,400</span></div></div></div><h2>出去玩，開一趟旅程</h2><p>按右上角選單的「新增旅程」，填名稱和日期。那幾天的花費會自動加在一起，也照樣算進當月。旅程那幾天打開記8，會先看到這一趟。</p></section>
+      <section><div class="demo" aria-hidden="true"><ul class="demo-list"><li><b>沒跳通知的付款</b>記不到，要自己補</li><li><b>悠遊卡逼卡</b>不會記，自動加值有通知才會記</li><li><b>沒網路</b>也能記，連上後自動上傳</li><li><b>換手機</b>用同一個信箱登入，帳都在</li></ul></div><h2>最後記得這四件事</h2><p>之後想再看，按右上角選單的「使用說明」。</p></section>
+    </div>
+    <div class="dots" id="guideDots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <button type="button" class="primary" id="guideNext">下一步</button>
+  </div>
+</dialog>
+
 <dialog id="auto" aria-labelledby="autoTitle">
   <div class="sheet">
-    <div class="bar-top"><h1 id="autoTitle">自動記帳</h1>
+    <div class="bar-top"><h1 id="autoTitle">開啟自動記帳？</h1>
       <button type="button" class="icon" data-close aria-label="關閉"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <p class="lead">刷卡、Apple Pay、LINE Pay 付完就自動記好。按兩下就好，只要做這一次。</p>
-    <div class="card" id="autoCard"></div>
-    <p class="tail" id="autoTail" role="status"></p>
+    <p class="lead" id="autoLead" role="status"></p>
+    <a class="primary" id="autoGo" role="button"></a>
+    <button type="button" class="later" id="autoLater"></button>
   </div>
 </dialog>
 
@@ -367,6 +413,7 @@
   const NO_TRIP = '不算'; // 和 Code.gs 一樣：手動排除在旅程外
   const TOUCH = matchMedia('(pointer: coarse)').matches;
   const PHONE = /iPhone/.test(navigator.userAgent), HOME = navigator.standalone === true;
+  const OLD = Number((navigator.userAgent.match(/Version\/(\d+)/) || [])[1] || 99) < 27; // Safari 的版本就是 iOS 的版本；看不出來就當作夠新
   const INSIDE = /\bLine\/|FBAN|FBAV|Instagram|MicroMessenger/.test(navigator.userAgent); // 在別的 App 裡面打開，不能放到主畫面
   const CALM = matchMedia('(prefers-reduced-motion: reduce)');
   const EASE = 'cubic-bezier(.22, .8, .24, 1)';
@@ -375,7 +422,7 @@
     key: '', month: monthOf(new Date()), trip: '', focus: '', as: '', asOff: false, stage: false, people: null, guests: {},
     data: null, sig: '', day: '', hiddenAt: Infinity, spots: [], fresh: '', shown: 0, ring: null, turn: null, hold: false, later: false, stale: false,
     rev: 0, pulling: '', behind: false, misses: 0, trouble: '', retry: 0,
-    mail: '', againTimer: 0, auto: null, met: false, editing: null, type: '支出', category: '', tripTouched: false, editingTrip: null, padFresh: false, toastTimer: 0,
+    mail: '', againTimer: 0, auto: null, met: {}, adding: false, left: false, newcomer: false, editing: null, type: '支出', category: '', tripTouched: false, editingTrip: null, padFresh: false, toastTimer: 0,
   };
   // 手機上的那一份帳。畫面都從這裡算，不用等網路；改過的先排在 queue，背後再一筆一筆送上去。
   let db = null, queue = [], sending = null;
@@ -623,7 +670,7 @@
       wait('');
       state.key = me.token; db = null; queue = []; state.rev++; state.stage = false; state.as = ''; state.people = null; state.guests = {}; state.trouble = '';
       document.activeElement.blur();
-      remember(state.key); goHome(); draw(); pull();
+      state.newcomer = true; remember(state.key); goHome(); draw(); pull();
     }).catch(function (err) { $('gateError').textContent = err.message + '。'; $('gateCode').value = ''; })
       .finally(function () { setBusy(false); });
   }
@@ -639,7 +686,7 @@
     clearTimeout(state.retry);
     if (state.turn) state.turn.end(true);
     db = null; queue = []; sending = null; keep('ledger-db', null); keep('ledger-added', null); keep('ledger-met-auto', null);
-    Object.assign(state, { key: '', data: null, sig: '', auto: null, met: false, as: '', stage: false, people: null, guests: {}, trip: '', focus: '', spots: [], misses: 0, trouble: '', rev: state.rev + 1 });
+    Object.assign(state, { key: '', data: null, sig: '', auto: null, met: {}, adding: false, left: false, newcomer: false, as: '', stage: false, people: null, guests: {}, trip: '', focus: '', spots: [], misses: 0, trouble: '', rev: state.rev + 1 });
     remember(''); page.replaceChildren();
     showGate(message);
   }
@@ -958,35 +1005,72 @@
   }
 
   // ── 第一次用：放到主畫面，再開自動記帳 ──
-  function linked() { return db ? Number(db.me.linked || 0) : 0; } // 0 還沒連接，1 連接過，2 已經收過付款通知
-  /** 該做的事自己跳出來，不用去選單找。每一種只跳一次。 */
+  /** 0 還沒連接，1 連接過，2 已經在自動記。早就用捷徑在記的人，看帳目就知道，不用再問他。 */
+  function linked() {
+    if (!db) return 0;
+    return Math.max(Number(db.me.linked || 0), db.entries.some(function (e) { return /銀行通知|行動支付|Apple Pay/.test(e.source); }) ? 2 : 0);
+  }
+  // ── 使用說明 ──
+  function openGuide() {
+    $('guideAuto').textContent = '刷卡、Apple Pay、LINE Pay 付款後，手機跳出付款通知，記8 就會自己記下來，也會分好類。' + (!PHONE ? '這個要用 iPhone，在這裡先按「記一筆」。' : SHORTCUT ? '要 iOS 27，從右上角選單的「自動記帳」打開。' : '這個功能快開放了，現在先按「記一筆」。');
+    openSheet($('guide')); $('guideCards').scrollLeft = 0; guideAt();
+  }
+  function guidePage() { const c = $('guideCards'); return Math.round(c.scrollLeft / (c.clientWidth || 1)); }
+  function guideAt() {
+    const n = guidePage(), dots = $('guideDots').children;
+    for (let i = 0; i < dots.length; i++) dots[i].className = i === n ? 'on' : '';
+    $('guideNext').textContent = n < dots.length - 1 ? '下一步' : '開始使用';
+  }
+  $('guideCards').addEventListener('scroll', guideAt, { passive: true });
+  $('guideNext').onclick = function () {
+    const c = $('guideCards'), n = guidePage() + 1;
+    if (n >= $('guideDots').children.length) closeSheet($('guide'));
+    else c.scrollTo({ left: n * c.clientWidth, behavior: CALM.matches ? 'auto' : 'smooth' });
+  };
+  /** 登入後該做的事自己跳出來：先看說明（第一次用的人），再問要不要自動記帳，最後教放到主畫面。每一種只跳一次。 */
   function welcome() {
-    if (state.met || !PHONE || !db || state.as || state.stage || sheetOpen()) return;
-    state.met = true;
-    if (!HOME) { if (!INSIDE && !read('ledger-met-home')) { keep('ledger-met-home', true); openSheet($('home')); } return; }
-    if (SHORTCUT && !linked() && !read('ledger-met-auto')) { keep('ledger-met-auto', true); openAuto(); }
+    if (!db || state.as || state.stage || sheetOpen()) return;
+    const first = function (name) { if (state.met[name] || read('ledger-met-' + name)) return false; state.met[name] = true; keep('ledger-met-' + name, true); return true; };
+    if (state.newcomer && !db.entries.length && first('guide')) { openGuide(); return; }
+    if (!PHONE || INSIDE) return;
+    const again = read('ledger-added') && !state.met.again; // 加到一半、記8 被 iPhone 關掉：回來接著做
+    if (SHORTCUT && !OLD && !linked() && (first('auto') || again)) { state.met.again = true; openAuto(); }
+    else if (!HOME && first('home')) openSheet($('home'));
   }
   function openAuto() {
-    drawAuto(); openSheet($('auto'));
-    if (!state.auto) call('autoSetup').then(function (a) { state.auto = a; drawAuto(); }).catch(function (err) { $('autoTail').textContent = '還沒準備好：' + err.message; });
+    state.redo = false; drawAuto(); openSheet($('auto'));
+    if (!state.auto) call('autoSetup').then(function (a) { state.auto = a; drawAuto(); goOn(); }).catch(function (err) { $('autoLead').textContent = '還沒準備好：' + err.message; });
+  }
+  // 捷徑收到金鑰、連上之後，會自己跳到有開關的那一頁。
+  function linkUrl() { return state.auto ? 'shortcuts://run-shortcut?name=' + encodeURIComponent(SHORTCUT_NAME) + '&input=text&text=' + encodeURIComponent(state.auto.key) : ''; }
+  /** 加好捷徑、切回記8 的時候，直接接著連接，不用再按。iPhone 沒有跳過去的話，畫面上還有按鈕可以按。 */
+  function goOn() {
+    if (!state.adding || !state.left || document.hidden || !state.auto || (linked() && !state.redo)) return;
+    state.adding = false;
+    location.href = linkUrl();
   }
   function drawAuto() {
-    const n = linked(), now = n > 1 ? 0 : n || read('ledger-added') ? 2 : 1;
-    const step = function (i, done, title, meta, label, href, tap) {
-      const a = el('a', 'go' + (now === i ? ' now' : ''), label);
-      if (href) a.href = href;
-      a.setAttribute('role', 'button');
-      a.setAttribute('aria-label', label + '：' + title);
-      a.onclick = function (e) { if (!href) { e.preventDefault(); toast(i === 1 ? '捷徑還沒有放上來' : '準備中，請再按一次'); } else if (tap) tap(); };
-      if (i === 1) { a.target = '_blank'; a.rel = 'noopener'; }
-      return el('div', 'row step' + (done ? ' done' : ''), el('span', 'tile', done ? '✓' : String(i)), el('span', 'main', el('div', 'title', title), el('div', 'meta', meta)), a);
+    const n = state.redo ? 0 : linked(), go = $('autoGo'), later = $('autoLater');
+    const show = function (title, lead, label, href, second) {
+      $('autoTitle').textContent = title; $('autoLead').textContent = lead;
+      go.textContent = label; go.hidden = !label; if (href) go.href = href; else go.removeAttribute('href');
+      later.textContent = second;
     };
-    $('autoCard').replaceChildren(
-      step(1, n > 0, '加入捷徑', '加好之後，再回來這裡', '加入', SHORTCUT, function () { keep('ledger-added', true); setTimeout(drawAuto, 600); }),
-      // 捷徑收到金鑰、連上之後，會自己跳到有開關的那一頁。
-      step(2, n > 1, '打開自動記帳', '選「允許」，再打開最上面的開關', '打開', state.auto ? 'shortcuts://run-shortcut?name=' + encodeURIComponent(SHORTCUT_NAME) + '&input=text&text=' + encodeURIComponent(state.auto.key) : ''));
-    $('autoTail').textContent = n > 1 ? '自動記帳運作中。付款 App 的通知要開著，沒跳通知的付款記不到。'
-      : n ? '已經連上。開關打開後，下一次付款就會自動出現。' : '需要 iOS 27。付款 App 的通知要開著，沒跳通知的付款記不到。';
+    go.onclick = later.onclick = null; go.removeAttribute('target');
+    const close = function () { closeSheet($('auto')); };
+    const add = function () { keep('ledger-added', true); state.adding = true; state.left = false; setTimeout(drawAuto, 600); };
+    if (n > 1) { show('自動記帳', '運作中。付款 App 的通知要開著，沒跳通知的付款記不到。', '', '', '重新設定'); later.onclick = function () { state.redo = true; keep('ledger-added', null); drawAuto(); }; return; }
+    if (OLD) { show('自動記帳', '這支 iPhone 要先更新到 iOS 27，才能自動記帳。現在可以先手動記。', '', '', '好'); later.onclick = close; return; }
+    if (n || read('ledger-added')) {
+      show(n ? '只剩打開開關' : '捷徑加好了嗎？', n ? '把捷徑最上面的開關打開，下一次付款就會自動出現。' : 'iPhone 問能不能連線時，選「允許」，再把最上面的開關打開就完成了。', n ? '去打開' : '繼續', linkUrl(), n ? '已經打開了' : '還沒加捷徑，重新加');
+      go.onclick = function (e) { if (!state.auto) { e.preventDefault(); toast('準備中，請再按一次'); } };
+      later.onclick = n ? close : function () { keep('ledger-added', null); drawAuto(); };
+      return;
+    }
+    show('開啟自動記帳？', '刷卡、Apple Pay、LINE Pay 付完就自動記好。同意後，iPhone 會請你按「加入捷徑」，按完回到這裡，剩下的記8 會接著做。', '同意', SHORTCUT, '先不要');
+    go.target = '_blank'; go.rel = 'noopener';
+    go.onclick = function (e) { if (SHORTCUT) add(); else { e.preventDefault(); toast('捷徑還沒有放上來'); } };
+    later.onclick = close;
   }
 
   // ── 旅程 ──
@@ -1002,6 +1086,7 @@
       ...(db.me.admin ? [line('', '後', '後台', '看所有人的紀錄、分享給別人', '', function () { openStage('push'); })] : []),
       ...(PHONE && (SHORTCUT || db.me.admin) ? [line('', '自', '自動記帳', ['付完款自動記下來', '差一步：打開開關', '運作中'][linked()], '', openAuto)] : []),
       ...(PHONE && !HOME ? [line('', '主', '放到主畫面', '跟一般 App 一樣打開', '', function () { openSheet($('home')); })] : []),
+      line('', '說', '使用說明', '自動記帳、旅程、外幣怎麼用', '', openGuide),
       line(' plain', '出', '登出', db.me.email, '', logout));
     openSheet($('menu'));
   }
@@ -1372,7 +1457,7 @@
   function closeSheet(d, from) {
     if (!d.open || d.classList.contains('closing')) return;
     if (d.contains(document.activeElement)) document.activeElement.blur();
-    const done = function () { d.style.transform = ''; d.classList.remove('closing'); if (d.open) d.close(); };
+    const done = function () { d.style.transform = ''; d.classList.remove('closing'); if (d.open) d.close(); if (d.id === 'auto' || d.id === 'guide') setTimeout(welcome, 300); }; // 接著做下一件
     if (CALM.matches) { done(); return; }
     d.classList.add('closing');
     d.animate([{ transform: 'translate3d(0,' + (from || 0) + 'px,0)' }, { transform: 'translate3d(0,100%,0)' }], { duration: 220, easing: 'cubic-bezier(.4, 0, .8, .6)', fill: 'forwards' })
@@ -1515,13 +1600,13 @@
   // 離開超過 5 分鐘或換了一天，就當成重新打開：旅程中回到旅程，平常回到這個月。
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) {
-      state.hiddenAt = Date.now();
+      state.hiddenAt = Date.now(); state.left = true;
       if (state.stale && !sheetOpen() && state.key) location.reload(); // 有新版：趁你離開時換上
       return;
     }
     if (!state.key) return;
     if (!state.as && !state.stage && !sheetOpen() && (Date.now() - state.hiddenAt > 5 * 60000 || dayOf(new Date()) !== state.day)) { if (state.turn) state.turn.end(true); goHome(); draw(true); scrollTo(0, 0); }
-    flush(); pull();
+    flush(); pull(); goOn();
   });
   addEventListener('online', function () { state.misses = 0; draw(); flush(); pull(); });
   addEventListener('offline', function () { draw(); });
