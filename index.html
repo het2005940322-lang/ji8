@@ -73,9 +73,12 @@
   .num { font-variant-numeric: tabular-nums; }
   .wrap { max-width: 520px; margin: 0 auto; padding: 0 16px calc(104px + env(safe-area-inset-bottom)); }
 
-  header { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: center; gap: 4px; margin: 0 -16px; padding: calc(8px + env(safe-area-inset-top)) 8px 4px 16px; background: var(--bg); }
-  #content { touch-action: pan-y pinch-zoom; }
-  .leaving { position: fixed; pointer-events: none; }
+  header { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; justify-content: center; gap: 4px; margin: 0 -16px; padding: calc(8px + env(safe-area-inset-top)) 8px 4px 16px; background: var(--bg); }
+  /* 每個畫面是一張紙：換頁時舊的和新的同時在，一張滑出去、一張滑進來 */
+  #pages { touch-action: pan-y pinch-zoom; }
+  .page { position: relative; margin: 0 -16px; padding: 0 16px; background: var(--bg); }
+  .page.turning { min-height: 100dvh; will-change: transform; pointer-events: none; }
+  .page.over { box-shadow: 0 0 24px rgba(0, 0, 0, .28); }
   .sync { margin: 4px 0 0; padding: 6px 12px; border-radius: 10px; background: var(--warn-bg); color: var(--warn-ink); font-size: 14px; text-align: center; }
   .icon, .back, .link, .danger { transition: opacity .2s; }
   .icon:active, .back:active, .link:active, .danger:active { opacity: .4; transition: none; }
@@ -147,7 +150,7 @@
   .empty { padding: 32px 20px; text-align: center; color: var(--ink2); }
   .empty b { display: block; color: var(--ink); margin-bottom: 4px; }
 
-  .dock { position: fixed; inset: auto 0 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 30%); }
+  .dock { z-index: 3; position: fixed; inset: auto 0 0; padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 30%); }
   .primary { display: block; width: 100%; max-width: 488px; margin: 0 auto; min-height: 52px; border-radius: 14px; background: var(--accent); color: var(--on-accent); font-weight: 600; font-size: 17px; }
   .primary { transition: transform .25s, opacity .2s; }
   .primary:active { transform: scale(.97); opacity: .85; transition: none; }
@@ -220,7 +223,7 @@
   .who { margin: 0 0 16px; color: var(--ink2); font-size: 14px; text-align: center; overflow-wrap: anywhere; }
   .who b { display: block; color: var(--ink); font-size: 16px; }
 
-  .toast { position: fixed; left: 16px; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); max-width: 488px; margin: 0 auto; background: var(--ink); color: var(--bg); border-radius: 14px; padding: 6px 8px 6px 16px; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .toast { z-index: 4; position: fixed; left: 16px; right: 16px; bottom: calc(84px + env(safe-area-inset-bottom)); max-width: 488px; margin: 0 auto; background: var(--ink); color: var(--bg); border-radius: 14px; padding: 6px 8px 6px 16px; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .toast span { min-width: 0; overflow-wrap: anywhere; }
   .toast button { flex: none; min-height: 44px; padding: 0 12px; font-weight: 700; text-decoration: underline; }
   .ghost { display: block; height: 14px; border-radius: 7px; background: var(--track); animation: wait 1.2s ease-in-out infinite alternate; }
@@ -262,7 +265,7 @@
     <button class="icon" id="menuBtn" aria-label="選單" hidden><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   </header>
   <p class="sync" id="sync" role="status" hidden></p>
-  <div id="content"></div>
+  <div id="pages"><div class="page"></div></div>
   <div class="dock" id="dock"><button class="primary" id="add">記一筆</button></div>
 </div>
 
@@ -353,12 +356,13 @@
 
   const state = {
     key: '', month: monthOf(new Date()), trip: '', focus: '', as: '', asOff: false, stage: false, people: null, guests: {},
-    data: null, sig: '', day: '', hiddenAt: Infinity, spots: [], fresh: '', shown: 0, ring: null, dragging: false, glide: 0, later: false, stale: false,
+    data: null, sig: '', day: '', hiddenAt: Infinity, spots: [], fresh: '', shown: 0, ring: null, turn: null, hold: false, later: false, stale: false,
     rev: 0, pulling: '', behind: false, misses: 0, trouble: '', retry: 0, old: false,
     mail: '', againTimer: 0, auto: null, editing: null, type: '支出', category: '', tripTouched: false, editingTrip: null, padFresh: false, toastTimer: 0,
   };
   // 手機上的那一份帳。畫面都從這裡算，不用等網路；改過的先排在 queue，背後再一筆一筆送上去。
   let db = null, queue = [], sending = null;
+  let page = document.querySelector('.page'); // 現在的這張畫面
 
   // ── 小工具 ──
   function pad(n) { return String(n).padStart(2, '0'); }
@@ -619,7 +623,7 @@
       wait('');
       state.key = me.token; db = null; queue = []; state.rev++; state.stage = false; state.as = ''; state.people = null; state.guests = {}; state.trouble = '';
       document.activeElement.blur();
-      remember(state.key); goHome(); draw('fade'); pull();
+      remember(state.key); goHome(); draw(); pull();
     }).catch(function (err) { $('gateError').textContent = err.message + '。'; $('gateCode').value = ''; })
       .finally(function () { setBusy(false); });
   }
@@ -633,9 +637,10 @@
   function forget(message) {
     try { if (state.key) localStorage.setItem('ledger-out', state.key.slice(-12)); } catch (e) { /* 存不了就算了 */ }
     clearTimeout(state.retry);
+    if (state.turn) state.turn.end(true);
     db = null; queue = []; sending = null; keep('ledger-db', null);
     Object.assign(state, { key: '', data: null, sig: '', auto: null, as: '', stage: false, people: null, guests: {}, trip: '', focus: '', spots: [], misses: 0, trouble: '', rev: state.rev + 1 });
-    remember(''); $('content').replaceChildren();
+    remember(''); page.replaceChildren();
     showGate(message);
   }
 
@@ -648,15 +653,12 @@
     state.trip = trip ? trip.id : '';
   }
 
-  /** kind 是進場的方向：next／prev 換月份，push／pop 進去和回來，fade 淡入。背景更新不帶 kind，畫面不動。 */
-  function draw(kind) {
-    if (!state.key || state.stage) return;
-    if (state.dragging) { state.later = true; return; }
+  /** 有變才重畫；force 是換頁時一定要畫。換頁滑到一半時，背景更新先等一下。 */
+  function draw(force) {
+    if (!state.key || (state.stage && !force)) return;
+    if (state.turn && !force) { state.later = true; return; }
     state.data = view();
-    const p = state.month.split('-');
-    $('monthLabel').textContent = p[0] + '年' + Number(p[1]) + '月';
-    $('gate').hidden = true; $('app').hidden = false;
-    drawStatus(); drawHeader();
+    drawTop();
     if (!state.data) {
       state.sig = '';
       if (state.trouble) showTrouble('讀不到帳目', state.trouble, function () { state.trouble = ''; draw(); pull(); });
@@ -664,31 +666,86 @@
       return;
     }
     const sig = JSON.stringify([state.as, state.asOff, state.month, state.data]);
-    if (!kind && sig === state.sig) return;
-    const first = !state.sig;
+    if (!force && sig === state.sig) return;
+    const first = !state.sig && !state.shown++;
     state.sig = sig;
-    render(kind === 'next' || kind === 'prev' || (first && !state.shown++));
-    if (kind) enter($('content'), kind);
+    render(first);
   }
-  function enter(node, kind) {
-    if (CALM.matches) return;
-    if (state.glide) { node.animate([{ transform: 'translate3d(' + state.glide + 'px,0,0)' }, { transform: 'none' }], { duration: 320, easing: EASE }); return; }
-    const from = { next: 'translate3d(36px,0,0)', push: 'translate3d(36px,0,0)', prev: 'translate3d(-36px,0,0)', pop: 'translate3d(-36px,0,0)', fade: 'none' }[kind];
-    node.animate([{ opacity: 0, transform: from }, { opacity: 1, transform: 'none' }], { duration: kind === 'fade' ? 180 : 260, easing: EASE });
+  /** 最上面那排。手指還在拖的時候先不換，放開確定換頁才換。 */
+  function drawTop() {
+    if (state.hold) return;
+    const p = state.month.split('-');
+    $('monthLabel').textContent = p[0] + '年' + Number(p[1]) + '月';
+    $('gate').hidden = true; $('app').hidden = false;
+    drawStatus(); drawHeader();
   }
+
+  /**
+   * 換頁：舊的那張滑出去，新的那張同時滑進來。
+   * next／prev 是換月份，左右並排；push／pop 是進去和返回，新的疊上來、舊的掀開。
+   * held 為真時由手指控制進度（at），放開再決定要不要換（run）。
+   */
+  function turn(kind, change, spot, held) {
+    const lag = state.turn ? page.getBoundingClientRect().left - $('pages').getBoundingClientRect().left + 16 : 0; // 連按時從滑到一半的位置接下去
+    if (state.turn) state.turn.end(true);
+    const old = page, W = innerWidth, from = scrollY, at = old.getBoundingClientRect();
+    const was = {};
+    ['month', 'trip', 'focus', 'as', 'asOff', 'stage', 'spots', 'data', 'sig', 'ring', 'day'].forEach(function (k) { was[k] = state[k]; });
+    const out = { next: -W, prev: W, push: -W * .3, pop: W }[kind], into = { next: W, prev: -W, push: W, pop: -W * .3 }[kind];
+    const dimOld = kind === 'push' ? .5 : 1, dimNew = kind === 'pop' ? .5 : 1;
+    old.style.cssText = 'position:fixed;margin:0;z-index:' + (kind === 'push' ? 1 : 2) + ';top:' + at.top + 'px;left:' + at.left + 'px;width:' + at.width + 'px;min-height:' + (innerHeight - Math.min(0, at.top)) + 'px';
+    page = el('div', 'page turning');
+    page.style.zIndex = kind === 'push' ? 2 : 1;
+    old.classList.add('turning');
+    (kind === 'push' ? page : kind === 'pop' ? old : el('div')).classList.add('over');
+    $('pages').append(page);
+    state.hold = Boolean(held);
+    const me = state.turn = {}, moves = [];
+    let now = 0;
+    const look = function (t) {
+      return [{ transform: 'translate3d(' + (lag * (1 - t) + out * t) + 'px,0,0)', opacity: 1 + (dimOld - 1) * t },
+        { transform: 'translate3d(' + (into + lag) * (1 - t) + 'px,0,0)', opacity: dimNew + (1 - dimNew) * t }];
+    };
+    me.at = function (t) { now = t; const l = look(t); Object.assign(old.style, l[0]); Object.assign(page.style, l[1]); };
+    me.end = function (done) {
+      if (state.turn !== me) return;
+      state.turn = null; state.hold = false;
+      moves.forEach(function (m) { m.cancel(); });
+      [old, page].forEach(function (n) { n.classList.remove('turning', 'over'); });
+      if (done) { old.remove(); page.style.cssText = ''; }
+      else { page.remove(); page = old; page.style.cssText = ''; Object.assign(state, was); scrollTo(0, from); }
+      drawTop();
+      if (state.later) { state.later = false; draw(); }
+    };
+    me.run = function (done) {
+      const a = look(now), b = look(done ? 1 : 0), left = done ? 1 - now : now;
+      if (done && state.hold) { state.hold = false; drawTop(); }
+      if (done) document.querySelectorAll('header > *').forEach(function (n) { if (!CALM.matches) n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 }); });
+      if (CALM.matches || !left) { me.end(done); return; }
+      const how = { duration: Math.max(180, 380 * left), easing: 'cubic-bezier(.32, .72, 0, 1)', fill: 'both' };
+      moves.push(old.animate([a[0], b[0]], how), page.animate([a[1], b[1]], how));
+      moves[1].finished.then(function () { me.end(done); }, function () { /* 被下一次換頁接手 */ });
+    };
+    change(from);
+    scrollTo(0, spot || 0);
+    me.at(0);
+    if (!held) me.run(true);
+    return me;
+  }
+  function enter(node) { if (!CALM.matches) node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180 }); }
   function showTrouble(title, message, again) {
     const retry = el('button', 'link', '再試一次');
     retry.type = 'button'; retry.onclick = again;
-    $('content').replaceChildren(el('div', 'empty', el('b', '', title), message, el('br'), retry));
+    page.replaceChildren(el('div', 'empty', el('b', '', title), message, el('br'), retry));
   }
   /** 第一次登入、手機上還沒有資料時，先放一個骨架。 */
   function ghosts() {
-    if ($('content').querySelector('.ghosts')) return;
+    if (page.querySelector('.ghosts')) return;
     const bar = function (w) { const b = el('span', 'ghost'); b.style.width = w; return b; };
     const line = function () { return el('div', 'row', el('span', 'ghost box'), el('span', 'main', bar('46%'), bar('28%')), bar('56px')); };
     const box = el('div', 'ghosts', el('div', 'hero', el('div', 'ring', el('div', 'ghost round'))), el('div', 'card', line(), line(), line(), line()));
     box.setAttribute('aria-label', '讀取中');
-    $('content').replaceChildren(box);
+    page.replaceChildren(box);
   }
   function drawStatus() {
     const stuck = queue.filter(function (o) { return o.stuck; }).length, waiting = queue.length - stuck, off = !navigator.onLine || state.misses > 1;
@@ -710,46 +767,50 @@
     $('dock').hidden = stage || Boolean(state.as) || !state.data; // 別人的帳只能看
   }
 
-  function dive() { state.spots.push(scrollY); } // 記住捲到哪，回來時放回原位
-  function goBack() {
-    const spot = state.spots.pop() || 0;
-    if (state.stage) { goHome(); draw('pop'); }
-    else if (state.data && state.focus) state.ring.pick('', 'pop');
-    else if (state.trip) { state.trip = ''; state.focus = ''; draw('pop'); }
-    else if (state.as) openStage('pop');
-    else { goHome(); draw('pop'); }
-    scrollTo(0, spot);
+  // spots 記住每一層捲到哪，回來時放回原位
+  function goBack() { turn('pop', back, state.spots[state.spots.length - 1]); }
+  function back() {
+    state.spots = state.spots.slice(0, -1);
+    if (state.stage) goHome();
+    else if (state.data && state.focus) state.focus = '';
+    else if (state.trip) state.trip = '';
+    else if (state.as) { enterStage(); return; }
+    else goHome();
+    draw(true);
   }
   function openTrip(id) {
-    dive();
-    state.trip = id; state.focus = '';
-    scrollTo(0, 0); draw('push');
+    turn('push', function (from) { state.spots = state.spots.concat(from); state.trip = id; state.focus = ''; draw(true); });
   }
-  function moveMonth(step) {
+  function openCat(cat) {
+    turn('push', function (from) { state.spots = state.spots.concat(from); state.focus = cat; draw(true); });
+  }
+  function shift(step) {
     const p = state.month.split('-').map(Number);
     state.month = monthOf(new Date(p[0], p[1] - 1 + step, 1));
     state.focus = ''; state.spots = [];
-    scrollTo(0, 0); draw(step > 0 ? 'next' : 'prev');
+    draw(true);
   }
+  function moveMonth(step) { turn(step > 0 ? 'next' : 'prev', function () { shift(step); }); }
 
   // ── 後台：只有管理者看得到 ──
-  function openStage(kind) {
-    const again = state.stage;
-    Object.assign(state, { stage: true, as: '', trip: '', focus: '', data: null, sig: '' });
-    $('sync').hidden = true;
-    drawHeader();
+  function openStage(kind) { turn(kind || 'push', enterStage); }
+  function enterStage() {
+    Object.assign(state, { stage: true, as: '', trip: '', focus: '', data: null, sig: '', spots: [] });
+    drawTop();
     if (state.people) drawStage(); else ghosts();
-    if (!again) { scrollTo(0, 0); enter($('content'), kind || 'push'); }
+    readStage();
+  }
+  function readStage() {
     const key = state.key;
     return call('people').then(function (data) {
       if (key !== state.key) return;
       const same = JSON.stringify(state.people) === JSON.stringify(data);
       state.people = data;
-      if (state.stage && (!same || $('content').querySelector('.ghosts'))) drawStage();
+      if (state.stage && (!same || page.querySelector('.ghosts'))) drawStage();
     }).catch(function (err) {
       if (key !== state.key) return;
       if (needLogin(err)) { forget('請重新登入。'); return; }
-      if (state.stage && !state.people) showTrouble('讀不到後台', err.message, function () { $('content').replaceChildren(); openStage(); });
+      if (state.stage && !state.people) showTrouble('讀不到後台', err.message, function () { page.replaceChildren(); ghosts(); readStage(); });
     });
   }
 
@@ -759,14 +820,17 @@
       const meta = [p.off ? '已停用' : p.admin ? '你' : '', '這個月 ' + p.count + ' 筆', p.last ? '最後使用 ' + Number(p.last.slice(5, 7)) + '/' + Number(p.last.slice(8)) : '還沒登入過'];
       return line(' plain' + (p.off ? ' off' : ''), p.email[0].toUpperCase(), p.email, meta.filter(Boolean).join(' · '), money(p.total), function () { openPerson(p); });
     });
-    $('content').replaceChildren(el('div', 'trip-head', el('h1', '', '後台'), el('div', '', Number(state.people.month.slice(5)) + '月每個人的支出，點一個人看明細')),
+    page.replaceChildren(el('div', 'trip-head', el('h1', '', '後台'), el('div', '', Number(state.people.month.slice(5)) + '月每個人的支出，點一個人看明細')),
       el('div', 'card', add, ...rows));
   }
 
   function openPerson(p) {
-    if (p.admin) { goHome(); scrollTo(0, 0); draw('push'); return; }
-    Object.assign(state, { stage: false, trip: '', focus: '', month: monthOf(new Date()), as: p.email, asOff: p.off, trouble: '', spots: [scrollY] });
-    scrollTo(0, 0); draw('push'); pull();
+    turn('push', function (from) {
+      if (p.admin) goHome();
+      else Object.assign(state, { stage: false, trip: '', focus: '', month: monthOf(new Date()), as: p.email, asOff: p.off, trouble: '', spots: [from] });
+      draw(true);
+    });
+    if (!p.admin) pull();
   }
 
   function submitInvite(event) {
@@ -779,7 +843,7 @@
     call('invite', { email: mail }).then(function (done) {
       closeSheet($('invite'));
       toast('已加入 ' + done.email);
-      return openStage();
+      return readStage();
     }).catch(function (err) { $('inviteError').textContent = '沒有加入成功：' + err.message; })
       .finally(function () { setBusy(false); });
   }
@@ -788,7 +852,7 @@
     toast(on ? '恢復中…' : '停用中…');
     call(on ? 'enable' : 'disable', { email: mail }).then(function () {
       toast((on ? '已恢復 ' : '已停用 ') + mail, on ? null : function () { setPerson(mail, true); });
-      return openStage('pop');
+      openStage('pop');
     }).catch(function (err) { toast('沒有成功：' + err.message); });
   }
 
@@ -811,8 +875,8 @@
     const cats = Object.keys(totals).sort(function (a, b) { return totals[b] - totals[a]; });
     const sub = el('div', 'sub num'), below = el('div', 'below');
     // 沒點分類：收支和總覽。點了分類：下方整個換成那一類的歷史紀錄。
-    const ring = state.ring = drawRing(cats, totals, out, trip ? '這趟花了' : '這個月花了', function (cat, kind) {
-      drawHeader();
+    const ring = state.ring = drawRing(cats, totals, out, trip ? '這趟花了' : '這個月花了', function (cat, faded) {
+      drawTop();
       if (cat) {
         sub.replaceChildren();
         const own = list.filter(function (e) { return e.category === cat; });
@@ -825,7 +889,7 @@
         } else sub.replaceChildren(el('span', '', '收入 ', el('b', '', money(inc))), el('span', '', '結餘 ', el('b', '', signed(inc - out))));
         below.replaceChildren(...nodes);
       }
-      if (kind) enter(below, kind);
+      if (faded) enter(below);
     });
 
     if (state.data.pending.length) {
@@ -838,7 +902,7 @@
         const item = el('button', 'cat' + (totals[c] ? '' : ' zero'), el('span', 'dot'), el('span', 'name', c),
           el('span', 'num', money(totals[c] || 0)), el('span', 'share num', percent(totals[c], out)));
         item.type = 'button'; item.dataset.cat = c; item.style.setProperty('--c', colorOf(c));
-        item.onclick = function () { ring.tap(c); scrollTo(0, 0); };
+        item.onclick = function () { openCat(c); };
         return item;
       }))));
     }
@@ -851,7 +915,7 @@
 
     const who = !state.as ? null : el('div', 'who', el('b', '', state.as), '只能看，不能改 · ', stopLink());
     const head = trip ? el('div', 'trip-head', el('h1', '', trip.name), el('div', 'num', span(trip) + '，' + daysIn(trip.start, trip.end) + ' 天')) : null;
-    $('content').replaceChildren(el('div', 'hero', who, head, ring.node, sub), below);
+    page.replaceChildren(el('div', 'hero', who, head, ring.node, sub), below);
     // 自動更新時保留你正在看的分類
     const same = state.data.categories['支出'].indexOf(state.focus) > -1 ? state.focus : '';
     state.focus = '';
@@ -976,8 +1040,7 @@
     const gone = state.editingTrip;
     closeSheet($('tripEditor'));
     change('removeTrip', { id: gone.id });
-    state.trip = ''; state.focus = ''; state.spots = [];
-    scrollTo(0, 0); draw('pop');
+    turn('pop', back, state.spots[state.spots.length - 1]);
     toast('已刪除 ' + gone.name, function () {
       change('saveTrip', { id: gone.id, name: gone.name, start: gone.start, end: gone.end, created: gone.created });
       openTrip(gone.id);
@@ -1066,11 +1129,11 @@
     const node = el('div', 'ring', svg, el('div', 'center', label, total, share));
     // 點一段或點清單：中間和下方都換成那個分類，再點一次回到全部。
     function tap(c) {
-      if (c === state.focus) { goBack(); return; }
-      if (!state.focus) dive();
-      pick(c, state.focus ? 'fade' : 'push');
+      if (c === state.focus) goBack();
+      else if (state.focus) pick(c, true); // 已經在看分類了，直接換另一類
+      else openCat(c);
     }
-    function pick(c, kind) {
+    function pick(c, faded) {
       state.focus = c;
       const f = state.focus, text = money(f ? totals[f] || 0 : out);
       label.textContent = f || allLabel;
@@ -1078,15 +1141,15 @@
       total.className = 'total num' + (text.length > 10 ? ' longer' : text.length > 8 ? ' long' : '');
       share.textContent = f ? '佔 ' + percent(totals[f], out) : '';
       svg.querySelectorAll('[data-cat]').forEach(function (n) { n.classList.toggle('dim', Boolean(f) && n.dataset.cat !== f); });
-      onPick(f, kind);
+      onPick(f, faded);
     }
-    /** 換月份時，每一段從頭畫到尾。 */
+    /** 剛打開 App 時，每一段從頭畫到尾。 */
     function sweep() {
       if (CALM.matches) return;
       svg.querySelectorAll('.slice').forEach(function (n) { n.animate([{ strokeDasharray: '0 1' }, { strokeDasharray: '1 1' }], { duration: 480, easing: EASE }); });
       svg.querySelectorAll('text, .lead').forEach(function (n) { n.animate([{ opacity: 0 }, { opacity: 0, offset: .4 }, { opacity: 1 }], { duration: 480 }); });
     }
-    return { node: node, pick: pick, tap: tap, sweep: sweep };
+    return { node: node, pick: pick, sweep: sweep };
   }
 
   /** 從最大的開始排；下一個若跟前一個顏色易混，就先換別的分類。排不出來就照大小排。 */
@@ -1239,7 +1302,7 @@
     $('typeSeg').replaceChildren(...Object.keys(state.data.categories).map(function (t) {
       return pick(t, state.type === t, function () {
         if (state.type === t) return;
-        state.type = t; state.category = ''; mark($('typeSeg'), t); slide(); chips(); enter($('catChips'), 'fade');
+        state.type = t; state.category = ''; mark($('typeSeg'), t); slide(); chips(); enter($('catChips'));
       });
     }));
     slide(); chips();
@@ -1331,55 +1394,48 @@
     };
   }
 
-  // ── 左右滑：平常換月份，在分類或旅程裡往右滑是返回 ──
+  // ── 左右滑：平常換月份，在分類或旅程裡往右滑是返回。兩張畫面全程跟著手指 ──
   function swipe(box) {
     let p = null, quiet = 0;
     const goes = function (dx) {
+      if (!state.stage && !state.data) return '';
       const inside = state.stage || state.focus || state.trip;
-      return !state.stage && !state.data ? '' : inside ? (dx > 0 ? 'back' : '') : dx > 0 ? 'prev' : 'next';
+      return inside ? (dx > 0 ? 'pop' : '') : dx > 0 ? 'prev' : 'next';
     };
     box.addEventListener('pointerdown', function (e) {
-      if (e.pointerType === 'mouse' || !e.isPrimary || e.clientX < 22) { p = null; return; } // 最左邊留給 iPhone 自己的返回手勢
-      p = { id: e.pointerId, x: e.clientX, y: e.clientY, at: e.timeStamp, dx: 0, on: false };
+      if (e.pointerType === 'mouse' || !e.isPrimary || (!navigator.standalone && e.clientX < 16)) { p = null; return; } // 在 Safari 裡，最左邊是它自己的返回手勢；加到主畫面後就從最邊邊也能滑
+      p = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false, turn: null, by: 0, trail: [] };
     });
     box.addEventListener('pointermove', function (e) {
       if (!p || e.pointerId !== p.id) return;
       const dx = e.clientX - p.x, dy = e.clientY - p.y;
       if (!p.on) {
-        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
         if (Math.abs(dy) > Math.abs(dx)) { p = null; return; }
-        p.on = true; p.x = e.clientX; state.dragging = true;
+        const kind = goes(dx);
+        p.on = true; p.x = e.clientX; p.side = dx > 0 ? 1 : -1;
         box.setPointerCapture(p.id);
+        if (kind === 'pop') p.turn = turn('pop', back, state.spots[state.spots.length - 1], true);
+        else if (kind) p.turn = turn(kind, function () { shift(kind === 'next' ? 1 : -1); }, 0, true);
         return;
       }
-      p.dx = goes(dx) ? dx : dx * .2; // 沒地方去就拉不太動
-      box.style.transform = 'translate3d(' + p.dx + 'px,0,0)';
+      p.trail = p.trail.filter(function (t) { return e.timeStamp - t.at < 90; }).concat({ at: e.timeStamp, x: e.clientX });
+      if (p.turn) { p.by = Math.min(1, Math.max(0, dx * p.side / innerWidth)); p.turn.at(p.by); }
+      else { p.by = dx * .16; page.style.transform = 'translate3d(' + p.by + 'px,0,0)'; } // 沒地方去就拉不太動
     });
     const end = function (e) {
       if (!p || e.pointerId !== p.id) return;
-      const was = p, dx = was.dx, to = goes(dx), fast = Math.abs(dx) > 24 && Math.abs(dx) / (e.timeStamp - was.at) > .35;
+      const was = p, a = was.trail[0], b = was.trail[was.trail.length - 1];
       p = null;
       if (!was.on) return;
-      quiet = Date.now(); state.dragging = false;
-      const at = box.getBoundingClientRect();
-      box.style.transform = '';
-      if (e.type === 'pointerup' && to && (Math.abs(dx) > 90 || fast)) {
-        state.later = false;
-        const go = function () { if (to === 'back') goBack(); else moveMonth(to === 'next' ? 1 : -1); };
-        if (CALM.matches || (state.focus && to === 'back')) { go(); return; }
-        // 舊的那頁跟著手指滑出去，新的接在旁邊滑進來
-        const old = el('div', 'leaving'), side = dx > 0 ? 1 : -1;
-        old.style.cssText = 'top:' + at.top + 'px;left:' + (at.left - dx) + 'px;width:' + at.width + 'px';
-        old.append(...box.childNodes); $('app').append(old);
-        state.glide = dx - side * innerWidth;
-        go();
-        state.glide = 0;
-        old.animate([{ transform: 'translate3d(' + dx + 'px,0,0)' }, { transform: 'translate3d(' + side * innerWidth + 'px,0,0)' }], { duration: 320, easing: EASE, fill: 'forwards' }).finished.finally(function () { old.remove(); });
+      quiet = Date.now();
+      if (!was.turn) {
+        page.style.transform = '';
+        if (!CALM.matches) page.animate([{ transform: 'translate3d(' + was.by + 'px,0,0)' }, { transform: 'none' }], { duration: 260, easing: EASE });
         return;
       }
-      const from = { transform: 'translate3d(' + dx + 'px,0,0)' };
-      if (!CALM.matches) box.animate([from, { transform: 'none' }], { duration: 240, easing: EASE });
-      if (state.later) { state.later = false; draw(); }
+      const speed = a && b.at > a.at ? (b.x - a.x) * was.side / (b.at - a.at) : 0; // 放開前那一瞬間的速度
+      was.turn.run(e.type === 'pointerup' && (speed > .3 || (was.by > .4 && speed > -.2)));
     };
     box.addEventListener('pointerup', end);
     box.addEventListener('pointercancel', end);
@@ -1441,7 +1497,7 @@
     dragSheet(d);
   });
   $('menu').addEventListener('click', function (e) { if (e.target === $('menu')) closeSheet($('menu')); });
-  swipe($('content'));
+  swipe($('pages'));
   document.addEventListener('touchstart', function () { /* 有這行，iPhone 才會顯示按下去的樣子 */ }, { passive: true });
   $('mailForm').onsubmit = function (e) { e.preventDefault(); sendCode($('gateMail').value.trim()); };
   $('codeForm').onsubmit = submitCode;
@@ -1465,7 +1521,7 @@
       return;
     }
     if (!state.key) return;
-    if (!state.as && !state.stage && !sheetOpen() && (Date.now() - state.hiddenAt > 5 * 60000 || dayOf(new Date()) !== state.day)) { goHome(); draw(); scrollTo(0, 0); }
+    if (!state.as && !state.stage && !sheetOpen() && (Date.now() - state.hiddenAt > 5 * 60000 || dayOf(new Date()) !== state.day)) { if (state.turn) state.turn.end(true); goHome(); draw(true); scrollTo(0, 0); }
     flush(); pull();
   });
   addEventListener('online', function () { state.misses = 0; draw(); flush(); pull(); });
